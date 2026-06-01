@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Any, List, Dict
 
 
 class Zone(Enum):
@@ -11,52 +12,84 @@ class Zone(Enum):
 class Parser:
     def __init__(self) -> None:
         self.nb_drones: int = 0
-        self.start_hub: dict[str, int, int, dict[str, str, int]] = {
-            "name": "",
-            "x": 0,
-            "y": 0,
-            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
-        }
-        self.end_hub: dict[str, int, int, dict[str, str, int]] = {
-            "name": "",
-            "x": 0,
-            "y": 0,
-            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
-        }
-        self.hub: dict[str, int, int, dict[str, str, int]] = {
-            "name": "",
-            "x": 0,
-            "y": 0,
-            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
-        }
-        self.connection: dict = {
-            "src": self.hub["name"],
-            "dst": self.hub["name"],
-            "max_link_capacity": 1,
-        }
+        self.start_hub: List[Dict] = []
+        self.end_hub: List[Dict] = []
+        self.hub: List[Dict] = []
+        self.connection: List[Dict] = []
 
-    def parse_line(self, line):
-        arr = line.split(":")
-        if arr[0] == "nb_drones":
-            self.nb_drones = int(arr[1])
-        elif arr[0] == "start_hub":
-            data = arr[1].replace("[", "").replace("]", "").split()
-            self.start_hub["name"] = data[0]
-            self.start_hub["x"] = data[1]
-            self.start_hub["y"] = data[2]
+    # def parse_line(self, line):
+    #     arr = line.split(":")
+    #     if arr[0] == "nb_drones":
+    #         self.nb_drones = int(arr[1])
+    #     elif arr[0] == "start_hub":
+    #         data = arr[1].replace("[", "").replace("]", "").split()
+    #         self.start_hub["name"] = data[0]
+    #         self.start_hub["x"] = data[1]
+    #         self.start_hub["y"] = data[2]
 
-        elif arr[0] == "hub":
-            data = arr[1].replace("[", "").replace("]", "").split()
-            self.hub["name"] = data[0]
-            self.hub["x"] = data[1]
-            self.hub["y"] = data[2]
-        elif arr[0] == "end_hub":
-            data = arr[1].replace("[", "").replace("]", "").split()
-            self.end_hub["name"] = data[0]
-            self.end_hub["x"] = data[1]
-            self.end_hub["y"] = data[2]
-        elif arr[0] == "connection":
-            pass
+    #     elif arr[0] == "hub":
+    #         data = arr[1].replace("[", "").replace("]", "").split()
+    #         self.hub["name"] = data[0]
+    #         self.hub["x"] = data[1]
+    #         self.hub["y"] = data[2]
+    #     elif arr[0] == "end_hub":
+    #         data = arr[1].replace("[", "").replace("]", "").split()
+    #         self.end_hub["name"] = data[0]
+    #         self.end_hub["x"] = data[1]
+    #         self.end_hub["y"] = data[2]
+    #     elif arr[0] == "connection":
+    #         pass
+
+    def set_default(self):
+        if not self.nb_drones:
+            self.nb_drones: int = 0
+        if not self.start_hub:
+            self.start_hub = [
+                {
+                    "name": "",
+                    "x": 0,
+                    "y": 0,
+                    "metadatea": {
+                        "zone": "normal",
+                        "color": None,
+                        "max_drones": 1,
+                    },
+                }
+            ]
+        if not self.end_hub:
+            self.end_hub = [
+                {
+                    "name": "",
+                    "x": 0,
+                    "y": 0,
+                    "metadatea": {
+                        "zone": "normal",
+                        "color": None,
+                        "max_drones": 1,
+                    },
+                }
+            ]
+        if not self.hub:
+            self.hub = [
+                {
+                    "name": "",
+                    "x": 0,
+                    "y": 0,
+                    "metadatea": {
+                        "zone": "normal",
+                        "color": None,
+                        "max_drones": 1,
+                    },
+                }
+            ]
+        if not self.connection:
+            self.connection = [
+                {
+                    "src": self.hub[0]["name"],
+                    "dst": self.hub[0]["name"],
+                    "max_link_capacity": 1,
+                }
+            ]
 
     def read_from_file(self, filename):
         with open(filename, "r") as f:
@@ -73,8 +106,8 @@ class Parser:
                     pass
                 elif line.startswith("connection"):
                     pass
-
-                self.parse_line(line.strip())
+                # self.parse_line(line.strip())
+        self.set_default()
 
 
 pa = Parser()
