@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Any, List, Dict
+from typing import List, Dict
 
 
 class Zone(Enum):
@@ -17,28 +17,45 @@ class Parser:
         self.hub: List[Dict] = []
         self.connection: List[Dict] = []
 
-    # def parse_line(self, line):
-    #     arr = line.split(":")
-    #     if arr[0] == "nb_drones":
-    #         self.nb_drones = int(arr[1])
-    #     elif arr[0] == "start_hub":
-    #         data = arr[1].replace("[", "").replace("]", "").split()
-    #         self.start_hub["name"] = data[0]
-    #         self.start_hub["x"] = data[1]
-    #         self.start_hub["y"] = data[2]
+    def parse_line(self, line):
+        arr = line.split(":")
+        if arr[0] == "nb_drones":
+            self.nb_drones = int(arr[1])
+        elif arr[0] == "start_hub":
+            d = {}
+            data = arr[1].replace("[", "").replace("]", "").split()
+            d["name"] = data[0]
+            d["x"] = data[1]
+            d["y"] = data[2]
+            self.start_hub.append(d)
 
-    #     elif arr[0] == "hub":
-    #         data = arr[1].replace("[", "").replace("]", "").split()
-    #         self.hub["name"] = data[0]
-    #         self.hub["x"] = data[1]
-    #         self.hub["y"] = data[2]
-    #     elif arr[0] == "end_hub":
-    #         data = arr[1].replace("[", "").replace("]", "").split()
-    #         self.end_hub["name"] = data[0]
-    #         self.end_hub["x"] = data[1]
-    #         self.end_hub["y"] = data[2]
-    #     elif arr[0] == "connection":
-    #         pass
+        elif arr[0] == "hub":
+            d = {}
+            data = arr[1].replace("[", "").replace("]", "").split()
+            d["name"] = data[0]
+            d["x"] = data[1]
+            d["y"] = data[2]
+            self.hub.append(d)
+        elif arr[0] == "end_hub":
+            d = {}
+            data = arr[1].replace("[", "").replace("]", "").split()
+            d["name"] = data[0]
+            d["x"] = data[1]
+            d["y"] = data[2]
+            self.end_hub.append(d)
+        elif arr[0] == "connection":
+            d = {}
+            data = arr[1].split()
+            conct = data[0].split("-")
+            d["src"] = conct[0]
+            d["dst"] = conct[1]
+            try:
+                d["max_link_capacity"] = "".join(
+                    [char for char in data[1] if char.isdigit()]
+                )
+            except IndexError:
+                pass
+            self.connection.append(d)
 
     def set_default(self):
         if not self.nb_drones:
@@ -106,7 +123,7 @@ class Parser:
                     pass
                 elif line.startswith("connection"):
                     pass
-                # self.parse_line(line.strip())
+                self.parse_line(line.strip())
         self.set_default()
 
 
