@@ -1,5 +1,3 @@
-import sys
-from typing import List
 from enum import Enum
 
 
@@ -10,7 +8,6 @@ class Zone(Enum):
     priority = 4
 
 
-
 class Parser:
     def __init__(self) -> None:
         self.nb_drones: int = 0
@@ -18,40 +15,27 @@ class Parser:
             "name": "",
             "x": 0,
             "y": 0,
-            "metadatea": {
-                "zone": "normal",
-                "color": None,
-                "max_drones": 1
-            }
+            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
         }
         self.end_hub: dict[str, int, int, dict[str, str, int]] = {
             "name": "",
             "x": 0,
             "y": 0,
-            "metadatea": {
-                "zone": "normal",
-                "color": None,
-                "max_drones": 1
-            }
+            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
         }
         self.hub: dict[str, int, int, dict[str, str, int]] = {
             "name": "",
             "x": 0,
             "y": 0,
-            "metadatea": {
-                "zone": "normal",
-                "color": None,
-                "max_drones": 1
-            }
+            "metadatea": {"zone": "normal", "color": None, "max_drones": 1},
         }
         self.connection: dict = {
             "src": self.hub["name"],
             "dst": self.hub["name"],
-            "max_link_capacity": 1
+            "max_link_capacity": 1,
         }
-    
+
     def parse_line(self, line):
-        d = {}
         arr = line.split(":")
         if arr[0] == "nb_drones":
             self.nb_drones = int(arr[1])
@@ -89,8 +73,9 @@ class Parser:
                     pass
                 elif line.startswith("connection"):
                     pass
-                    
+
                 self.parse_line(line.strip())
+
 
 pa = Parser()
 pa.read_from_file("01_linear_path.txt")
