@@ -11,7 +11,7 @@ class Zone(Enum):
 
 
 class valid_pars(BaseModel):
-    """ansow validation dyal data li 3ndi"""
+    """validation dyal data li 3ndi"""
 
     pass
 
@@ -24,7 +24,7 @@ class Parser:
         self.hub: List[Dict[str, Any]] = []
         self.connection: List[Dict[str, Any]] = []
 
-    def _parse_hub_data(self, data_str: str) -> Dict[str, Any]:
+    def read_hubs_data(self, data_str: str) -> Dict[str, Any]:
         data = data_str.replace("[", "").replace("]", "").split()
         d = {
             "name": data[0],
@@ -51,7 +51,7 @@ class Parser:
 
         return d
 
-    def parse_line(self, line: str):
+    def read_line(self, line: str):
         if ":" not in line:
             return
 
@@ -62,11 +62,11 @@ class Parser:
         if key == "nb_drones":
             self.nb_drones = int(value)
         elif key == "start_hub":
-            self.start_hub = self._parse_hub_data(value)
+            self.start_hub = self.read_hubs_data(value)
         elif key == "hub":
-            self.hub.append(self._parse_hub_data(value))
+            self.hub.append(self.read_hubs_data(value))
         elif key == "end_hub":
-            self.end_hub.append(self._parse_hub_data(value))
+            self.end_hub.append(self.read_hubs_data(value))
         elif key == "connection":
             d = {}
             data = value.split()
@@ -145,7 +145,7 @@ class Parser:
             for line in f:
                 clean_line = line.split("#")[0].strip()
                 if clean_line:
-                    self.parse_line(clean_line)
+                    self.read_line(clean_line)
         self.set_default()
 
 
