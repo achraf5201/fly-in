@@ -47,29 +47,35 @@ class Parser:
                     "max_drones": 1,
                 },
             }
-        except Exception as e:
-            print(e)
+        except Exception:
+            print("hub: <name> <x> <y> [metadata]")
             sys.exit()
 
         for c in data[3:]:
             if "=" in c:
                 key, value = c.split("=", 1)
                 key_lower = key.lower()
+                try:
+                    if key_lower in ["color", "zone", "max_drones"]:
+                        if "color" in key_lower and value != "":
+                            d["metadata"]["color"] = value
+                        elif "color" in key_lower and value == "":
+                            d["metadata"]["color"] = None
 
-                if "color" in key_lower and value != "":
-                    d["metadata"]["color"] = value
-                elif "color" in key_lower and value == "":
-                    d["metadata"]["color"] = None
+                        if "zone" in key_lower and value != "":
+                            d["metadata"]["zone"] = value
+                        elif "zone" in key_lower and value == "":
+                            d["metadata"]["zone"] = "normal"
 
-                if "zone" in key_lower and value != "":
-                    d["metadata"]["zone"] = value
-                elif "zone" in key_lower and value == "":
-                    d["metadata"]["zone"] = "normal"
-
-                if "max_drones" in key_lower and value != "":
-                    d["metadata"]["max_drones"] = int(value)
-                elif "max_drones" in key_lower and value == "":
-                    d["metadata"]["max_drones"] = 1
+                        if "max_drones" in key_lower and value != "":
+                            d["metadata"]["max_drones"] = int(value)
+                        elif "max_drones" in key_lower and value == "":
+                            d["metadata"]["max_drones"] = 1
+                    else:
+                        raise ValueError("error in metadata")
+                except ValueError as e:
+                    print(e)
+                    sys.exit()
 
         return d
 
@@ -84,7 +90,7 @@ class Parser:
         if key == "nb_drones":
             try:
                 self.nb_drones = int(value)
-            except Exception as e:
+            except ValueError as e:
                 print(e)
                 sys.exit()
         elif key == "start_hub":
@@ -213,7 +219,7 @@ class Parser:
             print(e)
             sys.exit()
 
-    def data_filter(self):
+    def zone_data(self):
         array: List[List[Any]] = []
         for e in self.start_hub:
             element: list[Any] = []
@@ -255,7 +261,7 @@ class Parser:
         return array
 
     def check_duplicate_zone(self):
-        array = self.data_filter()
+        array = self.zone_data()
         for i in range(len(array)):
             try:
                 x, y = array[i][1]
@@ -277,6 +283,22 @@ class Parser:
                     print(e)
                     sys.exit()
 
+    def connection_data(self):
+        array: List[str] = []
+        for c in self.connection:
+            arr = sorted(list(c["src"] + "-" + c["dst"]))
+            array.append(arr)
+            # -----------  removi duplicate
+        print(array)
+        try:
+            if len(array) != len(set(array)):
+                raise ValueError(
+                    "The same connection must not appear more than once"
+                )
+        except ValueError as e:
+            print(e)
+            sys.exit()
+
 
 if __name__ == "__main__":
     pa = Parser()
@@ -284,11 +306,12 @@ if __name__ == "__main__":
     pa.data_validation()
     pa.check_requirement()
     pa.check_duplicate_zone()
+    pa.connection_data()
     print("good")
     # print(pa.nb_drones)
     # print(pa.start_hub)
     # for e in pa.hub:
     #     print(e)
     # print(pa.end_hub)
-    for c in pa.connection:
-        print(c)
+    # for c in pa.connection:
+    #     print(c)
