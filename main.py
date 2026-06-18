@@ -99,6 +99,14 @@ class Parser:
 
             if data and "-" in data[0]:
                 conct = data[0].split("-")
+                try:
+                    if "" in conct:
+                        raise ValueError(
+                            "Connections must link only previously defined zones"
+                        )
+                except ValueError as e:
+                    print(e)
+                    sys.exit()
                 d["src"] = conct[0]
                 d["dst"] = conct[1]
 
@@ -110,7 +118,7 @@ class Parser:
                         if capacity_str:
                             d["max_link_capacity"] = int(capacity_str)
                         else:
-                            raise ValueError("error in metadata".upper())
+                            raise ValueError("error in metadata")
                     except ValueError as e:
                         print(e)
                         sys.exit()
@@ -172,6 +180,7 @@ class Parser:
     def read_from_file(self, filename: str):
         with open(filename, "r") as f:
             for line in f:
+                # hna
                 clean_line = line.strip()
                 if clean_line.startswith("#") or clean_line == "":
                     continue
@@ -192,6 +201,7 @@ class Parser:
                 valid_connections.model_validate(element)
         except ValidationError as e:
             print(e)
+            sys.exit()
 
     def check_requirement(self):
         try:
@@ -203,7 +213,7 @@ class Parser:
             print(e)
             sys.exit()
 
-    def check_duplicate_zone(self):
+    def data_filter(self):
         array: List[List[Any]] = []
         for e in self.start_hub:
             element: list[Any] = []
@@ -242,7 +252,30 @@ class Parser:
                     s += (int(v),)
             element.append(s)
             array.append(element)
-        print(array)
+        return array
+
+    def check_duplicate_zone(self):
+        array = self.data_filter()
+        for i in range(len(array)):
+            try:
+                x, y = array[i][1]
+                if x < 0 or y < 0:
+                    raise ValueError(
+                        " zone must have a valid integer coordinates."
+                    )
+            except ValueError as e:
+                print(e)
+                sys.exit()
+            for k in range(i + 1, len(array)):
+                try:
+                    for j in range(2):
+                        if array[i][j] == array[k][j]:
+                            raise ValueError(
+                                "zone must have a unique name and have a unique coordinates"
+                            )
+                except ValueError as e:
+                    print(e)
+                    sys.exit()
 
 
 if __name__ == "__main__":
@@ -257,5 +290,5 @@ if __name__ == "__main__":
     # for e in pa.hub:
     #     print(e)
     # print(pa.end_hub)
-    # for c in pa.connection:
-    #     print(c)
+    for c in pa.connection:
+        print(c)
