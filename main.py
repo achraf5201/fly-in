@@ -1,53 +1,75 @@
-from pydantic import BaseModel
-from enum import Enum
+from pydantic import BaseModel, ValidationError
 from typing import List, Dict, Any
+import sys
 
 
-class Zone(Enum):
-    normal = 1
-    blocked = 2
-    restricted = 3
-    priority = 4
+class valid_metadata(BaseModel):
+    color: str
+    zone: str
+    max_drones: int
 
 
-class valid_pars(BaseModel):
-    """validation dyal data li 3ndi"""
+class valid_zone(BaseModel):
+    name: str
+    x: int
+    y: int
+    metadata: valid_metadata
 
-    pass
+
+class valid_drones_type(BaseModel):
+    nb_drones: int
+
+
+class valid_connections(BaseModel):
+    src: str
+    dst: str
+    max_link_capacity: int
 
 
 class Parser:
     def __init__(self) -> None:
         self.nb_drones: int = 0
-        self.start_hub: Dict[str, Any] = {}
+        self.start_hub: List[Dict[str, Any]] = []
         self.end_hub: List[Dict[str, Any]] = []
         self.hub: List[Dict[str, Any]] = []
         self.connection: List[Dict[str, Any]] = []
 
     def read_hubs_data(self, data_str: str) -> Dict[str, Any]:
         data = data_str.replace("[", "").replace("]", "").split()
-        d = {
-            "name": data[0],
-            "x": float(data[1]) if "." in data[1] else int(data[1]),
-            "y": float(data[2]) if "." in data[2] else int(data[2]),
-            "metadata": {
-                "color": None,
-                "zone": Zone.normal.name,
-                "max_drones": 1,
-            },
-        }
+        try:
+            d = {
+                "name": data[0],
+                "x": float(data[1]) if "." in data[1] else int(data[1]),
+                "y": float(data[2]) if "." in data[2] else int(data[2]),
+                "metadata": {
+                    "color": None,
+                    "zone": "normal",
+                    "max_drones": 1,
+                },
+            }
+        except Exception as e:
+            print(e)
+            sys.exit()
 
         for c in data[3:]:
             if "=" in c:
                 key, value = c.split("=", 1)
                 key_lower = key.lower()
 
-                if "color" in key_lower:
+                if "color" in key_lower and value != "":
                     d["metadata"]["color"] = value
-                elif "zone" in key_lower:
+                elif "color" in key_lower and value == "":
+                    d["metadata"]["color"] = None
+
+                if "zone" in key_lower and value != "":
                     d["metadata"]["zone"] = value
-                elif "max_drones" in key_lower:
+                elif "zone" in key_lower and value == "":
+                    d["metadata"]["zone"] = "normal"
+
+                if "max_drones" in key_lower and value != "":
                     d["metadata"]["max_drones"] = int(value)
+                elif "max_drones" in key_lower and value == "":
+                    d["metadata"]["max_drones"] = 1
 
         return d
 
@@ -60,13 +82,17 @@ class Parser:
         value = arr[1].strip()
 
         if key == "nb_drones":
-            self.nb_drones = int(value)
+            try:
+                self.nb_drones = int(value)
+            except Exception as e:
+                print(e)
+                sys.exit()
         elif key == "start_hub":
-            self.start_hub = self.read_hubs_data(value)
-        elif key == "hub":
-            self.hub.append(self.read_hubs_data(value))
+            self.start_hub.append(self.read_hubs_data(value))
         elif key == "end_hub":
             self.end_hub.append(self.read_hubs_data(value))
+        elif key == "hub":
+            self.hub.append(self.read_hubs_data(value))
         elif key == "connection":
             d = {}
             data = value.split()
@@ -76,27 +102,30 @@ class Parser:
                 d["src"] = conct[0]
                 d["dst"] = conct[1]
 
-                d["max_link_capacity"] = 1
                 if len(data) > 1:
                     capacity_str = "".join(
                         [char for char in data[1] if char.isdigit()]
                     )
-                    if capacity_str:
-                        d["max_link_capacity"] = int(capacity_str)
-
+                    try:
+                        if capacity_str:
+                            d["max_link_capacity"] = int(capacity_str)
+                        else:
+                            raise ValueError("error in metadata".upper())
+                    except ValueError as e:
+                        print(e)
+                        sys.exit()
+                else:
+                    d["max_link_capacity"] = 1
                 self.connection.append(d)
 
     def set_default(self):
-        if not self.nb_drones:
-            self.nb_drones = 0
-
         if not self.start_hub:
             self.start_hub = {
                 "name": "",
                 "x": 0,
                 "y": 0,
                 "metadata": {
-                    "zone": Zone.normal.name,
+                    "zone": "normal",
                     "color": None,
                     "max_drones": 1,
                 },
@@ -109,7 +138,7 @@ class Parser:
                     "x": 0,
                     "y": 0,
                     "metadata": {
-                        "zone": Zone.normal.name,
+                        "zone": "normal",
                         "color": None,
                         "max_drones": 1,
                     },
@@ -123,7 +152,7 @@ class Parser:
                     "x": 0,
                     "y": 0,
                     "metadata": {
-                        "zone": Zone.normal.name,
+                        "zone": "normal",
                         "color": None,
                         "max_drones": 1,
                     },
@@ -143,17 +172,90 @@ class Parser:
     def read_from_file(self, filename: str):
         with open(filename, "r") as f:
             for line in f:
-                clean_line = line.split("#")[0].strip()
+                clean_line = line.strip()
+                if clean_line.startswith("#") or clean_line == "":
+                    continue
                 if clean_line:
                     self.read_line(clean_line)
         self.set_default()
+
+    def data_validation(self):
+        try:
+            valid_drones_type(nb_drones=self.nb_drones)
+            for element in self.start_hub:
+                valid_zone.model_validate(element)
+            for element in self.end_hub:
+                valid_zone.model_validate(element)
+            for element in self.hub:
+                valid_zone.model_validate(element)
+            for element in self.connection:
+                valid_connections.model_validate(element)
+        except ValidationError as e:
+            print(e)
+
+    def check_requirement(self):
+        try:
+            if len(self.start_hub) != 1 or len(self.end_hub) != 1:
+                raise ValueError(
+                    "There must be exactly one start_hub: zone and one end_hub"
+                )
+        except ValueError as e:
+            print(e)
+            sys.exit()
+
+    def check_duplicate_zone(self):
+        array: List[List[Any]] = []
+        for e in self.start_hub:
+            element: list[Any] = []
+            s: tuple = ()
+            for k, v in e.items():
+                if k == "name":
+                    element.append(v)
+                if k == "x":
+                    s += (int(v),)
+                if k == "y":
+                    s += (int(v),)
+            element.append(s)
+            array.append(element)
+        for e in self.end_hub:
+            element: list[Any] = []
+            s: tuple = ()
+            for k, v in e.items():
+                if k == "name":
+                    element.append(v)
+                if k == "x":
+                    s += (int(v),)
+                if k == "y":
+                    s += (int(v),)
+            element.append(s)
+            array.append(element)
+
+        for e in self.hub:
+            element: list[Any] = []
+            s: tuple = ()
+            for k, v in e.items():
+                if k == "name":
+                    element.append(v)
+                if k == "x":
+                    s += (int(v),)
+                if k == "y":
+                    s += (int(v),)
+            element.append(s)
+            array.append(element)
+        print(array)
 
 
 if __name__ == "__main__":
     pa = Parser()
     pa.read_from_file("01_linear_path.txt")
-    print("nb dron : ===", pa.nb_drones)
-    print("\nstart_hub: ===", pa.start_hub)
-    print("\nhub: ===", pa.hub)
-    print("\nend_hub: ===", pa.end_hub)
-    print("\n connection: ===", pa.connection)
+    pa.data_validation()
+    pa.check_requirement()
+    pa.check_duplicate_zone()
+    print("good")
+    # print(pa.nb_drones)
+    # print(pa.start_hub)
+    # for e in pa.hub:
+    #     print(e)
+    # print(pa.end_hub)
+    # for c in pa.connection:
+    #     print(c)
