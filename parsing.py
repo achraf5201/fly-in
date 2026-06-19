@@ -285,16 +285,18 @@ class Parser:
 
     def connection_data(self):
         array: List[str] = []
+        checker_list: List[str] = []
         for c in self.connection:
             arr = sorted(list(c["src"] + "-" + c["dst"]))
             array.append(arr)
-            # -----------  removi duplicate
-        print(array)
         try:
-            if len(array) != len(set(array)):
-                raise ValueError(
-                    "The same connection must not appear more than once"
-                )
+            for element in array:
+                if element not in checker_list:
+                    checker_list.append(element)
+                else:
+                    raise ValueError(
+                        "The same connection must not appear more than once"
+                    )
         except ValueError as e:
             print(e)
             sys.exit()
@@ -308,10 +310,8 @@ if __name__ == "__main__":
     pa.check_duplicate_zone()
     pa.connection_data()
     print("good")
-    # print(pa.nb_drones)
-    # print(pa.start_hub)
-    # for e in pa.hub:
-    #     print(e)
-    # print(pa.end_hub)
-    # for c in pa.connection:
-    #     print(c)
+    print(pa.nb_drones)
+    print(pa.start_hub)
+    print(pa.hub)
+    print(pa.end_hub)
+    print(pa.connection)
