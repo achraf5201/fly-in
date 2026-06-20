@@ -228,7 +228,7 @@ class Parser:
                 x, y = array[i][1]
                 if x < 0 or y < 0:
                     raise ValueError(
-                        " zone must have a valid integer coordinates."
+                        "zone must have a valid integer coordinates."
                     )
             except ValueError as e:
                 print(e)
@@ -294,13 +294,12 @@ class Parser:
             print(c.src, c.dst, c.max_link_capacity)
 
 
-if __name__ == "__main__":
-    pa = Parser()
-    pa.read_from_file("01_linear_path.txt")
-    pa.check_requirement()
-    pa.connection_data()
-    pa.zone_data()
-    pa.check_duplicate_zone()
-    print("good")
-    print(pa.nb_drones)
-    pa.display()
+    def main(self):
+        self.read_from_file("01_linear_path.txt")
+        self.check_requirement()
+        self.connection_data()
+        self.zone_data()
+        self.check_duplicate_zone()
+        print("good")
+        print(self.nb_drones)
+        # self.display()
