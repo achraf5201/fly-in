@@ -2,28 +2,27 @@ from pydantic import BaseModel, ValidationError
 from typing import List, Dict, Any
 import sys
 
-
-class valid_metadata(BaseModel):
-    color: str
-    zone: str
-    max_drones: int
-
-
-class valid_zone(BaseModel):
-    name: str
-    x: int
-    y: int
-    metadata: valid_metadata
+# class valid_metadata(BaseModel):
+#     color: str
+#     zone: str
+#     max_drones: int
 
 
-class valid_drones_type(BaseModel):
-    nb_drones: int
+# class valid_zone(BaseModel):
+#     name: str
+#     x: int
+#     y: int
+#     metadata: valid_metadata
 
 
-class valid_connections(BaseModel):
-    src: str
-    dst: str
-    max_link_capacity: int
+# class valid_drones_type(BaseModel):
+#     nb_drones: int
+
+
+# class valid_connections(BaseModel):
+#     src: str
+#     dst: str
+#     max_link_capacity: int
 
 
 class Metadata:
@@ -167,20 +166,20 @@ class Parser:
                 if clean_line:
                     self.read_line(clean_line)
 
-    def data_validation(self):
-        try:
-            valid_drones_type(nb_drones=self.nb_drones)
-            for element in self.start_hub:
-                valid_zone.model_validate(element)
-            for element in self.end_hub:
-                valid_zone.model_validate(element)
-            for element in self.hub:
-                valid_zone.model_validate(element)
-            for element in self.connection:
-                valid_connections.model_validate(element)
-        except ValidationError as e:
-            print(e)
-            sys.exit()
+    # def data_validation(self):
+    #     try:
+    #         valid_drones_type(nb_drones=self.nb_drones)
+    #         for element in self.start_hub:
+    #             valid_zone.model_validate(element)
+    #         for element in self.end_hub:
+    #             valid_zone.model_validate(element)
+    #         for element in self.hub:
+    #             valid_zone.model_validate(element)
+    #         for element in self.connection:
+    #             valid_connections.model_validate(element)
+    #     except ValidationError as e:
+    #         print(e)
+    #         sys.exit()
 
     def check_requirement(self):
         try:
@@ -293,13 +292,9 @@ class Parser:
         for c in self.connection:
             print(c.src, c.dst, c.max_link_capacity)
 
-
     def main(self):
         self.read_from_file("01_linear_path.txt")
         self.check_requirement()
         self.connection_data()
         self.zone_data()
         self.check_duplicate_zone()
-        print("good")
-        print(self.nb_drones)
-        # self.display()
