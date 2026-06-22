@@ -1,54 +1,61 @@
-import sys
+from typing import List, Any
 from parsing import Parser
-from typing import List
-from collections import defaultdict
 
 
 class Graph:
     def __init__(self):
-        self.graph: List[List[tuple, tuple]] = []
-        self.hubs_conneciotns = {}
+        self.graph: List[Any] = []
 
-    def add_edges(self):
+    def connecte_hubs(self, all_hubs, connections):
+        graph_dict = {}
+
+        for c in connections:
+            if c.src not in all_hubs or c.dst not in all_hubs:
+                continue
+            src_obj = all_hubs[c.src]
+            dst_obj = all_hubs[c.dst]
+
+            zone = dst_obj.metadata.zone.lower()
+            if zone in ["normal", "priority", "preority"]:
+                cost = 1
+            elif zone == "restricted":
+                cost = 2
+            else:
+                cost = 0
+
+            dst_info = {
+                "name": c.dst,
+                "cordonite": (dst_obj.x, dst_obj.y),
+                "cost": cost,
+            }
+            if c.src not in graph_dict:
+                graph_dict[c.src] = {
+                    "name": c.src,
+                    "src": {
+                        "cordonite": (src_obj.x, src_obj.y),
+                        "color": src_obj.metadata.color,
+                        "zone": src_obj.metadata.zone,
+                        "max_drone": src_obj.metadata.max_drones,
+                        "dst": [],
+                        "max_link_capacity": c.max_link_capacity,
+                    },
+                }
+
+            graph_dict[c.src]["src"]["dst"].append(dst_info)
+
+        self.graph = list(graph_dict.values())
+
+    def structured_data(self):
         p = Parser()
         p.main()
-        for h in p.start_hub:
-            for c in p.connection:
-                if h.name in c.src:
-                    self.hubs_conneciotns[h.name] = [
-                        (h.x, h.y,),
-                        h.metadata.color,
-                        h.metadata.zone,
-                        h.metadata.max_drones,
-                        c.src,
-                        c.dst,
-                        c.max_link_capacity,
-                    ]
-        for h in p.hub:
-            for c in p.connection:
-                if h.name in c.src:
-                    self.hubs_conneciotns[h.name] = [
-                        (h.x, h.y,),
-                        h.metadata.color,
-                        h.metadata.zone,
-                        h.metadata.max_drones,
-                        c.src,
-                        c.dst,
-                        c.max_link_capacity,
-                    ]
-        for h in p.end_hub:
-            for c in p.connection:
-                if h.name in c.src:
-                    self.hubs_conneciotns[h.name] = [
-                        (h.x, h.y,),
-                        h.metadata.color,
-                        h.metadata.zone,
-                        h.metadata.max_drones,
-                        c.src,
-                        c.dst,
-                        c.max_link_capacity,
-                    ]
-        print(self.hubs_conneciotns)
+
+        all_hubs = {}
+        all_hubs.update(p.start_hub)
+        all_hubs.update(p.hub)
+        all_hubs.update(p.end_hub)
+        self.connecte_hubs(all_hubs, p.connection)
+
 
 g = Graph()
-g.add_edges()
+g.structured_data()
+print(g.graph)
