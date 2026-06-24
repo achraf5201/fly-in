@@ -1,30 +1,45 @@
 from collections import deque, defaultdict
 from typing import List
-import sys
 
 
 class Solution:
-    def minScore(self, n: int, roads: List[List[int]]) -> int:
+    def countCompleteComponents(self, n: int, edges: List[List[int]]) -> int:
         d = defaultdict(list)
-        for u, v, cost in roads:
-            d[u].append((v, cost))
-            d[v].append((u, cost))
-        min = sys.maxsize
-        queue = deque([1])
+
+        for i in range(n):
+            d[i] = []
+        for u, v in edges:
+            d[u].append(v)
+            d[v].append(u)
+
         visited = set()
-        print(queue)
-        while queue:
-            popped = queue.popleft()
-            if popped in visited:
+        result = 0
+
+        for first in d:
+            if first in visited:
                 continue
-            visited.add(popped)
-            for index, cost in d[popped]:
-                if min > cost:
-                    min = cost
-                queue.append(index)
-        return min
+
+            queue = deque([first])
+            visited.add(first)
+
+            node_count = 0
+            edge_count = 0
+
+            while queue:
+                node = queue.popleft()
+                node_count += 1
+                edge_count += len(d[node])
+
+                for neighbor in d[node]:
+                    if neighbor not in visited:
+                        queue.append(neighbor)
+                        visited.add(neighbor)
+            if edge_count == node_count * (node_count - 1):
+                result += 1
+
+        return result
 
 
 s = Solution()
 
-print(s.minScore(4, [[1, 2, 9], [2, 3, 6], [2, 4, 5], [1, 4, 7]]))
+print(s.countCompleteComponents(4, [[0, 1], [0, 2], [1, 2], [3, 4]]))
