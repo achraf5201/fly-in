@@ -1,40 +1,30 @@
-from collections import deque,defaultdict
+from collections import deque, defaultdict
 from typing import List
+import sys
 
 
 class Solution:
-    def validPath(
-        self, n: int, edges: List[List[int]], source: int, destination: int
-    ) -> bool:
-        graph = {}
-        for u, v in edges:
-            graph[u].append(v)
-            graph[v].append(u)
-        visited = {source}
-        queue = deque([source])
+    def minScore(self, n: int, roads: List[List[int]]) -> int:
+        d = defaultdict(list)
+        for u, v, cost in roads:
+            d[u].append((v, cost))
+            d[v].append((u, cost))
+        min = sys.maxsize
+        queue = deque([1])
+        visited = set()
+        print(queue)
         while queue:
-            current = queue.popleft()
-            if current == destination:
-                return True
-            for neighbor in graph[current]:
-                if neighbor is destination:
-                    return True
-                if neighbor not in visited:
-                    visited.add(neighbor)
-                    queue.append(neighbor)
-        return False
+            popped = queue.popleft()
+            if popped in visited:
+                continue
+            visited.add(popped)
+            for index, cost in d[popped]:
+                if min > cost:
+                    min = cost
+                queue.append(index)
+        return min
 
 
 s = Solution()
 
-print(
-    s.validPath(
-        11,
-        [[4,3],[1,4],[4,8],[1,7],[6,4],[4,2],[7,4],[4,0],[0,9],[4,5],[5,3]],
-        5,
-        9,
-    )
-)
-
-
-# [[4,3],[1,4],[4,8],[1,7],[6,4],[4,2],[7,4],[4,0],[0,9],[4,5],[5,3]]
+print(s.minScore(4, [[1, 2, 9], [2, 3, 6], [2, 4, 5], [1, 4, 7]]))

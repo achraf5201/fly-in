@@ -207,10 +207,10 @@ class Parser:
             try:
                 x, y = array[i][1]
 
-                if x < 0 or y < 0:
-                    raise ValueError(
-                        "zone must have a valid integer coordinates."
-                    )
+                # if x < 0 or y < 0:
+                #     raise ValueError(
+                #         "zone must have a valid integer coordinates."
+                #     )
             except ValueError as e:
                 print(e)
                 sys.exit()

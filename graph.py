@@ -4,7 +4,8 @@ from parsing import Parser
 
 class Graph:
     def __init__(self):
-        self.graph: List[Any] = []
+        self.visual_graph: List[Any] = []
+        self.graph: List[List[Any]] = []
 
     def connecte_hubs(self, all_hubs, connections):
         graph_dict = {}
@@ -16,7 +17,7 @@ class Graph:
             dst_obj = all_hubs[c.dst]
 
             zone = dst_obj.metadata.zone.lower()
-            if zone in ["normal", "priority", "preority"]:
+            if zone in ["normal", "priority"]:
                 cost = 1
             elif zone == "restricted":
                 cost = 2
@@ -40,10 +41,11 @@ class Graph:
                         "max_link_capacity": c.max_link_capacity,
                     },
                 }
+            self.graph.append([src_obj.name, dst_obj.name, cost])
 
             graph_dict[c.src]["src"]["dst"].append(dst_info)
 
-        self.graph = list(graph_dict.values())
+        self.visual_graph = list(graph_dict.values())
 
     def structured_data(self):
         p = Parser()
