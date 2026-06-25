@@ -3,7 +3,7 @@ import heapq
 
 
 def dijkstra(graph, src):
-    dist = {node: float("inf") for node in graph}
+    dist = {}
     print(dist)
     pq = []
     dist[src] = 0
@@ -12,7 +12,10 @@ def dijkstra(graph, src):
     while pq:
         cost, node = heapq.heappop(pq)
 
-        if dist[node] < cost:
+        if dist.get(node, float("inf")) < cost:
+            continue
+
+        if node not in graph:
             continue
 
         print(graph[node])
@@ -20,10 +23,13 @@ def dijkstra(graph, src):
             if next_node is None or next_cost is None:
                 continue
 
-            if dist[node] + next_cost < dist[next_node]:
-                dist[next_node] = dist[node] + next_cost
+            current_shortest = dist.get(next_node, float("inf"))
+            if cost + next_cost < current_shortest:
+                dist[next_node] = cost + next_cost
                 heapq.heappush(pq, (dist[next_node], next_node))
-
+    for node in graph:
+        if node not in dist:
+            dist[node] = float("inf")
     return dist
 
 
