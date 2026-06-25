@@ -1,15 +1,15 @@
 from typing import List, Any
 from parsing import Parser
+from collections import defaultdict
 
 
 class Graph:
     def __init__(self):
         self.visual_graph: List[Any] = []
-        self.graph: List[List[Any]] = []
+        self.graph: List[List[Any]] = defaultdict(list)
 
     def connecte_hubs(self, all_hubs, connections):
         graph_dict = {}
-
         for c in connections:
             if c.src not in all_hubs or c.dst not in all_hubs:
                 continue
@@ -41,10 +41,9 @@ class Graph:
                         "max_link_capacity": c.max_link_capacity,
                     },
                 }
-            self.graph.append([src_obj.name, dst_obj.name, cost])
-
+            self.graph[src_obj.name].append((dst_obj.name, cost))
+            self.graph[dst_obj.name].append((src_obj.name, cost))
             graph_dict[c.src]["src"]["dst"].append(dst_info)
-
         self.visual_graph = list(graph_dict.values())
 
     def structured_data(self):
@@ -56,8 +55,12 @@ class Graph:
         all_hubs.update(p.hub)
         all_hubs.update(p.end_hub)
         self.connecte_hubs(all_hubs, p.connection)
+        for key, _ in p.end_hub.items():
+            self.graph[key].append((None, None))
 
 
 g = Graph()
 g.structured_data()
-print(g.graph)
+# print(dict(g.graph))
+# print("\n\n")
+# print(g.visual_graph)

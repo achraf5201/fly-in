@@ -1,38 +1,35 @@
+from graph import Graph
 import heapq
-import sys
 
 
-def dijkstra(edges, src):
-    V = len(edges)
-    dist = [sys.maxsize] * V
+def dijkstra(graph, src):
+    dist = {node: float("inf") for node in graph}
+    print(dist)
     pq = []
-
-    dist[0] = 0
+    dist[src] = 0
     heapq.heappush(pq, (0, src))
+
     while pq:
+        cost, node = heapq.heappop(pq)
 
-        d, index = heapq.heappop(pq)
-
-        if dist[index] < d:
+        if dist[node] < cost:
             continue
 
-        for new_index, distance in edges[index]:
-            if dist[index] + distance < dist[new_index]:
-                dist[new_index] = dist[index] + distance
-                heapq.heappush(pq, (dist[new_index], new_index))
+        print(graph[node])
+        for next_node, next_cost in graph[node]:
+            if next_node is None or next_cost is None:
+                continue
+
+            if dist[node] + next_cost < dist[next_node]:
+                dist[next_node] = dist[node] + next_cost
+                heapq.heappush(pq, (dist[next_node], next_node))
+
     return dist
 
 
 if __name__ == "__main__":
-    src = 0
-
-    adj = [
-        [(1, 4), (2, 8)],
-        [(0, 4), (4, 6), (2, 3)],
-        [(0, 8), (3, 2), (1, 3)],
-        [(2, 2), (4, 10)],
-        [(1, 6), (3, 10)],
-    ]
-
-    result = dijkstra(adj, src)
-    print("==", *result)
+    g = Graph()
+    g.structured_data()
+    print(g.graph)
+    result = dijkstra(g.graph, "start")
+    print("==", result)
