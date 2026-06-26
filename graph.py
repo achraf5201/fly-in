@@ -1,6 +1,7 @@
 from typing import List, Any
 from parsing import Parser
 from collections import defaultdict
+import sys
 
 
 class Graph:
@@ -22,7 +23,7 @@ class Graph:
             elif zone == "restricted":
                 cost = 2
             else:
-                cost = 0
+                cost = sys.maxsize
 
             dst_info = {
                 "name": c.dst,
