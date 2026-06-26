@@ -12,25 +12,25 @@ class Algo:
         heapq.heappush(pq, (0, src))
         while pq:
             cost, node = heapq.heappop(pq)
-
             if self.dist[node] < cost:
                 continue
 
             for next_node, next_cost in graph[node]:
                 if next_node is None or next_cost is None:
                     continue
-
                 if self.dist[node] + next_cost < self.dist[next_node]:
                     self.dist[next_node] = self.dist[node] + next_cost
                     heapq.heappush(pq, (self.dist[next_node], next_node))
+
         return self.dist
 
     def calculat_paths(self, graph, start, target):
-        if target not in self.dist or self.dist[target] == float('inf'):
+        if target not in self.dist or self.dist[target] == float("inf"):
             return []
 
         path = [target]
         current = target
+
         while current != start:
             step_found = False
             for prev_zone in self.dist:
@@ -38,8 +38,8 @@ class Algo:
                     if zone_name == current and zone_name is not None:
                         if self.dist[prev_zone] + cost == self.dist[current]:
                             path.append(prev_zone)
-                            current = prev_zone
                             step_found = True
+                            current = prev_zone
                             break
                 if step_found:
                     break
@@ -47,7 +47,6 @@ class Algo:
                 break
         path.reverse()
         return path
-
 
 
 if __name__ == "__main__":
