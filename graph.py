@@ -59,9 +59,13 @@ class Graph:
         for key, _ in p.end_hub.items():
             self.graph[key].append((None, None))
 
+    def calculate_turn(self):
+        
+
+
 
 g = Graph()
 g.structured_data()
 # print(dict(g.graph))
 # print("\n\n")
-# print(g.visual_graph)
+print(g.visual_graph)

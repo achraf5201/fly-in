@@ -2,7 +2,7 @@ from graph import Graph
 import heapq
 
 
-class Algo:
+class Dijkstra:
     def __init__(self, graph):
         self.dist = {node: float("inf") for node in graph}
 
@@ -49,10 +49,14 @@ class Algo:
         return path
 
 
+class Dijkstra_MA:
+    pass
+
+
 if __name__ == "__main__":
     g = Graph()
     g.structured_data()
-    a = Algo(g.graph)
+    a = Dijkstra(g.graph)
     result = a.dijkstra(g.graph, "start")
     print("==", result)
     print(g.graph)
