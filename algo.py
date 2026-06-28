@@ -50,7 +50,18 @@ class Dijkstra:
 
 
 class Dijkstra_MA:
-    pass
+    def dijkstra(self, graph, start, target, k):
+        paths = []
+        heap_queue = []
+        heapq.heappush(heap_queue, (0, start, []))
+        while heap_queue and k < len(paths):
+            cost, zone_name, path = heapq.heappop(heap_queue)
+            if zone_name == target:
+                paths.append(path)
+                continue
+            for next_zone, c in graph[next_zone]:
+                
+            
 
 
 if __name__ == "__main__":
@@ -61,3 +72,7 @@ if __name__ == "__main__":
     print("==", result)
     print(g.graph)
     print(a.calculat_paths(g.graph, "start", "goal"))
+
+    A = Dijkstra_MA()
+    print(g.all_hubs)
+    print(A.dijkstra(g.graph, "start", "goal", 4))

@@ -8,20 +8,23 @@ class Graph:
     def __init__(self):
         self.visual_graph: List[Any] = []
         self.graph: List[List[Any]] = defaultdict(list)
+        self.all_hubs = {}
 
-    def connecte_hubs(self, all_hubs, connections):
+    def connecte_hubs(self, connections):
         graph_dict = {}
         for c in connections:
-            if c.src not in all_hubs or c.dst not in all_hubs:
+            if c.src not in self.all_hubs or c.dst not in self.all_hubs:
                 continue
-            src_obj = all_hubs[c.src]
-            dst_obj = all_hubs[c.dst]
+            src_obj = self.all_hubs[c.src]
+            dst_obj = self.all_hubs[c.dst]
 
             zone = dst_obj.metadata.zone.lower()
-            if zone in ["normal", "priority"]:
+            if zone == "normal":
                 cost = 1
             elif zone == "restricted":
                 cost = 2
+            elif zone == "priority":
+                cost = 0.9
             else:
                 cost = sys.maxsize
 
@@ -51,21 +54,17 @@ class Graph:
         p = Parser()
         p.main()
 
-        all_hubs = {}
-        all_hubs.update(p.start_hub)
-        all_hubs.update(p.hub)
-        all_hubs.update(p.end_hub)
-        self.connecte_hubs(all_hubs, p.connection)
+        self.all_hubs.update(p.start_hub)
+        self.all_hubs.update(p.hub)
+        self.all_hubs.update(p.end_hub)
+        self.connecte_hubs(p.connection)
         for key, _ in p.end_hub.items():
             self.graph[key].append((None, None))
 
-    def calculate_turn(self):
-        
 
-
-
-g = Graph()
-g.structured_data()
-# print(dict(g.graph))
-# print("\n\n")
-print(g.visual_graph)
+if __name__ == "__main__":
+    g = Graph()
+    g.structured_data()
+    print(dict(g.graph))
+    print("\n\n")
+    print(g.visual_graph)
