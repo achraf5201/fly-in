@@ -18,4 +18,4 @@ class Drones:
     def create_drones(self, nb_drones, start):
         for i in range(nb_drones):
             d = Drone(i, start)
-            self.drones.append(d)
+            self.drones.append({f"d{i}": d})
