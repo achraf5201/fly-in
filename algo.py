@@ -1,11 +1,12 @@
 from graph import Graph
+from typing import List, Tuple
 import heapq
 
 
 class Dijkstra_MA:
-    def dijkstra(self, graph, start, target, k):
-        paths = []
-        heap_queue = []
+    def dijkstra(self, graph, start, target, k) -> List[Tuple]:
+        paths: List[Tuple] = []
+        heap_queue: List = []
         heapq.heappush(heap_queue, (0, start, [start]))
         while heap_queue and k > len(paths):
             cost, zone_name, path = heapq.heappop(heap_queue)
@@ -15,9 +16,7 @@ class Dijkstra_MA:
             if path.count(zone_name) >= 2:
                 continue
             for next_zone, c in graph.get(zone_name, []):
-                heapq.heappush(
-                    heap_queue, (cost + c, next_zone, path + [next_zone])
-                )
+                heapq.heappush(heap_queue, (cost + c, next_zone, path + [next_zone]))
 
         return paths
 
