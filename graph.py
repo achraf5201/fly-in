@@ -32,7 +32,8 @@ class Graph:
                 "name": c.dst,
                 "cordonite": (dst_obj.x, dst_obj.y),
                 "cost": cost,
-                "max_link_capacity": c.max_link_capacity
+                "max_link_capacity": c.max_link_capacity,
+                "max_drones": dst_obj.metadata.max_drones
             }
             if c.src not in graph_dict:
                 graph_dict[c.src] = {
@@ -41,13 +42,13 @@ class Graph:
                         "cordonite": (src_obj.x, src_obj.y),
                         "color": src_obj.metadata.color,
                         "zone": src_obj.metadata.zone,
-                        "max_drone": src_obj.metadata.max_drones,
-                        "dst": []
+                        "max_drones": src_obj.metadata.max_drones,
                     },
+                    "dst": []
                 }
             self.graph[src_obj.name].append((dst_obj.name, cost))
             self.graph[dst_obj.name].append((src_obj.name, cost))
-            graph_dict[c.src]["src"]["dst"].append(dst_info)
+            graph_dict[c.src]["dst"].append(dst_info)
         self.visual_graph = list(graph_dict.values())
 
     def structured_data(self):
