@@ -6,6 +6,7 @@ from algo import Dijkstra_MA
 import sys
 from collections import defaultdict
 
+
 class Simulation:
     def get_cost(self, graph, paths, extra_cost):
         graph_dict = {node["name"]: node for node in graph}
@@ -39,32 +40,34 @@ class Simulation:
 
     def sort_paths(self, nb_drones, paths, graph):
         new_path = []
-        
+
         for cost, path in paths:
             total_turns = 0
-            
+
             for i in range(len(path) - 1):
                 current_node_name = path[i]
                 next_node_name = path[i + 1]
-                
+
                 for zone in graph:
                     if zone["name"] == current_node_name:
                         for node in zone["dst"]:
                             if node.get("name") == next_node_name:
                                 drones_passed = node.get("nb_drones_passed", 0)
-                                
+
                                 if drones_passed <= 0:
-                                    drones_passed = 1 
+                                    drones_passed = 1
 
                                 if drones_passed >= nb_drones:
                                     total_turns += 1 * node["cost"]
                                 else:
-                                    total_turns += (nb_drones / drones_passed) * node["cost"]
-                                break 
+                                    total_turns += (nb_drones / drones_passed) * node[
+                                        "cost"
+                                    ]
+                                break
                         break
-                        
+
             new_path.append((cost, path, total_turns))
-            
+
         new_path.sort(key=lambda x: (x[2], x[0]))
         print(new_path)
         return new_path
