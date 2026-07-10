@@ -65,7 +65,8 @@ class Graph:
 
 if __name__ == "__main__":
     g = Graph()
-    g.structured_data()
-    for e in g.visual_graph:
+    # g.structured_data()
+    print(g.graph)
+    for e in g.graph:
         print(e)
         print("\n")

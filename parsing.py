@@ -102,10 +102,12 @@ class Parser:
         elif key == "start_hub":
             d = self.read_hubs_data(value)
             self.start_hub[d.name] = d
+            self.start_hub[d.name].metadata.max_drones = self.nb_drones
 
         elif key == "end_hub":
             d = self.read_hubs_data(value)
             self.end_hub[d.name] = d
+            self.end_hub[d.name].metadata.max_drones = self.nb_drones
 
         elif key == "hub":
             d = self.read_hubs_data(value)

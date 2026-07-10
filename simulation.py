@@ -1,106 +1,126 @@
 from parsing import Parser
 from drone import Drones
 from graph import Graph
-from typing import List
-from algo import Dijkstra_MA
+from algo import Dijkstra_MP
+from typing import List, Any, Union, Dict, Tuple
+from collections import Counter
 import sys
-from collections import defaultdict
+
+
+class Path:
+    def __init__(
+        self,
+        path_id: int,
+        nodes: List[str],
+        cost: Union[float, int],
+        min_cost: Union[float, int],
+    ):
+        self.id = path_id
+        self.nodes = nodes
+        self.cost = cost
+        self.min_cost = min_cost
+        self.current_traffic = 0
 
 
 class Simulation:
-    def get_cost(self, graph, paths, extra_cost):
-        graph_dict = {node["name"]: node for node in graph}
+    def __init__(self, parser: Parser, graph: Graph, path_data):
+        self.parser = parser
+        self.graph = graph
+        # print("=========", graph.graph)
+        self.zones = graph.all_hubs
 
-        for cost, path in paths:
+        self.connection_dict = {}
+        for conn in parser.connection:
+            self.connection_dict[(conn.src, conn.dst)] = conn
+            self.connection_dict[(conn.dst, conn.src)] = conn
 
-            for i in range(len(path) - 1):
-                current_node_name = path[i]
-                next_node_name = path[i + 1]
+        self.paths: List[List[str]] = path_data
+        self.bottleneck_capacity: List[Union[float, int]] = []
+        self.drones: List[Any] = []
+        self.path_objs: List[Path] = []
+        self.history: List[Dict[int, str]] = []
 
-                if current_node_name in graph_dict:
-                    current_node = graph_dict[current_node_name]
+    def get_min_cost(self):
+        for path in self.paths:
+            min_cost = float("inf")
+            previous_zone = path[0]
+            for zone in path[1:]:
+                min_cost = min(
+                    self.zones[zone].metadata.max_drones,
+                    self.connection_dict[
+                        (previous_zone, zone)
+                    ].max_link_capacity,
+                    min_cost,
+                )
+                previous_zone = zone
+            self.bottleneck_capacity.append(min_cost)
+        print(self.bottleneck_capacity)
 
-                    for destination_zone in current_node.get("dst", []):
-                        if destination_zone["name"] == next_node_name:
+    def assign_cost_to_path(self, path):
+        cost = 0
+        for zone in path[1:]:
+            if self.zones[zone].metadata.zone.lower() == "normal":
+                cost += 1
+            elif self.zones[zone].metadata.zone.lower() == "priority":
+                cost += 0.9
+            elif self.zones[zone].metadata.zone.lower() == "restricted":
+                cost += 2
+            else:
+                cost += sys.maxsize
+        return cost
 
-                            nb_drones_passed = min(
-                                destination_zone["max_link_capacity"],
-                                destination_zone["max_drones"],
-                            )
-
-                            destination_zone["nb_drones_passed"] = nb_drones_passed
-                            destination_zone["nb_drone_passed_in_one_turn"] = (
-                                destination_zone["cost"] * nb_drones_passed
-                            )
-                            break
-
-        # for g in graph:
-        #     print(g, "\n")
-        return graph
-
-    def sort_paths(self, nb_drones, paths, graph):
-        new_path = []
-
-        for cost, path in paths:
-            total_turns = 0
-
-            for i in range(len(path) - 1):
-                current_node_name = path[i]
-                next_node_name = path[i + 1]
-
-                for zone in graph:
-                    if zone["name"] == current_node_name:
-                        for node in zone["dst"]:
-                            if node.get("name") == next_node_name:
-                                drones_passed = node.get("nb_drones_passed", 0)
-
-                                if drones_passed <= 0:
-                                    drones_passed = 1
-
-                                if drones_passed >= nb_drones:
-                                    total_turns += 1 * node["cost"]
-                                else:
-                                    total_turns += (nb_drones / drones_passed) * node[
-                                        "cost"
-                                    ]
-                                break
-                        break
-
-            new_path.append((cost, path, total_turns))
-
-        new_path.sort(key=lambda x: (x[2], x[0]))
-        print(new_path)
-        return new_path
-
-    def path_to_drone(self, drones, graph, paths, start_zone, end_zone):
-        new_graph = self.get_cost(graph, paths, 0)
-        self.sort_paths(4, paths, new_graph)
-        # turn = 0
-        # print(paths)
-        # for _, path in paths:
-        #     for zone in path:
-        #         nb_dr_pass = 0
-        #         for drone in drones:
-        #             print(drone)
-        #             if zone == drone:I
-        #                 continue
-        #             if zone == end_zone:
-        #                 drone.is_finished = True
-        #             for node in new_graph:
-        #                 print(node)
-
-        #         turn += 1
+    def assign_cost_to_drone(self):
+        self.path_objs = Path(
+            (
+                i,
+                self.paths[i],
+                self.assign_cost_to_path(self.paths[i]),
+                self.bottleneck_capacity[i],
+            )
+            for i in range(len(self.paths))
+        )
+        for d in self.drones:
+            best_cost = float("inf")
+            best_path = None
+            for path in self.path_objs:
+                bottleneck_capacity = 0
+                if bottleneck_capacity <= 0:
+                    continue
+                score = (path.cost + path.current_traffic) / bottleneck_capacity
+                if score <= best_cost:
+                    best_cost = score
+                    best_path = path
+            if best_path:
+                best_path.current_traffic += 1
+                d.path = best_path
+            else:
+                print(f"Warning: Could not assign a valid path to drone {d.id}")
+        
+    def run(self):
+        pass
 
 
-g = Graph()
-g.structured_data()
+if __name__ == "__main__":
+    parser = Parser()
+    parser.read_from_file("01_linear_path.txt")
+    parser.check_requirement()
 
-A = Dijkstra_MA()
-s = Simulation()
-d = Drones()
-d.create_drones(4, "start")
-# print(d.drones)
-t = A.dijkstra(g.graph, "start", "goal", 4)
-# for ge in g.visual_graph:
-#     print(ge, "\n")
-s.path_to_drone(d.drones, g.visual_graph, t, "start", "goal")
+    g = Graph()
+    g.structured_data()
+
+    start_hub_name = (
+        list(parser.start_hub.keys())[0] if parser.start_hub else "start"
+    )
+    end_hub_name = list(parser.end_hub.keys())[0] if parser.end_hub else "goal"
+
+    nb_drones = parser.nb_drones if parser.nb_drones > 0 else 4
+
+    algo = Dijkstra_MP()
+    paths_data = algo.dijkstra(g.graph, start_hub_name, end_hub_name, k=4)
+
+    d = Drones()
+    d.create_drones(nb_drones, start_hub_name)
+
+    sim = Simulation(parser, g, paths_data)
+    sim.get_min_cost()
+    # sim.run()
