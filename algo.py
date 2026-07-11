@@ -27,9 +27,9 @@ if __name__ == "__main__":
     g = Graph()
     g.structured_data()
 
-    # A = Dijkstra_MA()
-    # print(g.all_hubs)
-    # print("\n\n")
-    # t = A.dijkstra(g.graph, "start", "goal", 4)
-    # for e in t:
-    #     print(e)
+    A = Dijkstra_MP()
+    print(g.all_hubs)
+    print("\n\n")
+    t = A.dijkstra(g.graph, "start", "goal", 4)
+    for e in t:
+        print(e)

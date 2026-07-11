@@ -6,6 +6,7 @@ class Metadata:
     def __init__(self):
         self.color: str = None
         self.zone: str = "normal"
+        self.cost: int = 1
         self.max_drones: int = 1
 
 
@@ -247,6 +248,8 @@ class Parser:
         except ValueError as e:
             print(e)
             sys.exit()
+    
+        
 
     def main(self):
         self.read_from_file("01_linear_path.txt")

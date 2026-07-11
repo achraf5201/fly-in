@@ -51,6 +51,19 @@ class Graph:
             graph_dict[c.src]["dst"].append(dst_info)
         self.visual_graph = list(graph_dict.values())
 
+    def put_cost(self):
+        for zone in self.all_hubs:
+            if self.all_hubs[zone].metadata.zone == "normal":
+                self.all_hubs[zone].metadata.cost = 1
+            elif self.all_hubs[zone].metadata.zone == "restricted":
+                self.all_hubs[zone].metadata.cost = 2
+            elif self.all_hubs[zone].metadata.zone == "priority":
+                self.all_hubs[zone].metadata.cost = 0.9
+            else:
+                self.all_hubs[zone].metadata.cost = sys.maxsize
+
+            
+
     def structured_data(self):
         p = Parser()
         p.main()
@@ -61,12 +74,15 @@ class Graph:
         self.connecte_hubs(p.connection)
         for key, _ in p.end_hub.items():
             self.graph[key].append((None, None))
+        self.put_cost()
+
 
 
 if __name__ == "__main__":
     g = Graph()
-    # g.structured_data()
-    print(g.graph)
-    for e in g.graph:
+    g.structured_data()
+    for e in g.all_hubs:
         print(e)
+        print(g.all_hubs[e].metadata.zone)
+        print(g.all_hubs[e].metadata.cost)
         print("\n")

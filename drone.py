@@ -6,7 +6,8 @@ class Drone:
     def __init__(self, drone_id: int, start_hub: str):
         self.id: int = drone_id
         self.current_location: str = start_hub
-        self.path: List[Any] = []
+        self.cost: int = 0
+        self.path = []
         self.is_finished: bool = False
 
 
@@ -16,5 +17,5 @@ class Drones:
 
     def create_drones(self, nb_drones, start):
         for i in range(nb_drones):
-            d = Drone(i, start)
-            self.drones.append({i: d})
+            d = Drone(i + 1, start)
+            self.drones.append(d)
