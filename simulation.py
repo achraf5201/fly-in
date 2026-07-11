@@ -1,7 +1,7 @@
 from parsing import Parser
 from drone import Drones
 from graph import Graph
-from algo import Dijkstra_MP
+from algo import Dijkstra_MP # Keeping your import as provided
 from typing import List, Any, Union, Dict, Tuple
 from collections import Counter
 import sys
@@ -14,12 +14,14 @@ class Path:
         path_id: int,
         nodes: List[Any],
         cost: Union[float, int],
+        zones: List[Any],
         min_cost: Union[float, int],
         current_traffic: int,
     ):
         self.id = path_id
         self.nodes = nodes
         self.cost = cost
+        self.zones = zones
         self.min_cost = min_cost
         self.current_traffic = current_traffic
 
@@ -39,7 +41,15 @@ class Simulation:
         self.bottleneck_capacity: List[Union[float, int]] = []
         d = Drones()
         d.create_drones(4, "start")
-        self.drones: List[Any] = d.drones
+        
+        # Safely extract Drone objects if they are wrapped in dictionaries
+        self.drones = []
+        for drone_item in d.drones:
+            if isinstance(drone_item, dict):
+                self.drones.append(list(drone_item.values())[0])
+            else:
+                self.drones.append(drone_item)
+                
         self.path_objs: List[Path] = []
         self.history: List[Dict[int, str]] = []
 
@@ -71,16 +81,17 @@ class Simulation:
                 cost += sys.maxsize
         return cost
 
-    def assign_cost_to_drone(self):
+    def assign_path_to_drone(self):
         for i in range(len(self.paths)):
             paths = []
-            for zone in self.zones:
-                if zone in self.paths[i]:
+            for zone in self.paths[i]:
+                if zone in self.zones:
                     paths.append(self.zones[zone])
             obj = Path(
                 i,
                 paths,
                 self.assign_cost_to_path(self.paths[i]),
+                self.paths[i],
                 self.bottleneck_capacity[i],
                 0,
             )
@@ -99,73 +110,68 @@ class Simulation:
                 if score <= best_cost:
                     best_cost = score
                     best_path = path
+                    
             if best_path:
                 best_path.current_traffic += 1
-                d.path = copy.deepcopy(best_path)
-
+                d.obj_path = best_path
+                # Give each drone its own copy of the nodes so .pop(0) is safe
+                d.path_nodes = list(best_path.nodes)
+                d.cost = 0  # Initialize drone wait timer
             else:
                 print(
                     f"Warning: Could not assign a valid path to drone {d.id}"
                 )
 
     def move_drone(self, drone):
-        if drone.is_finished or not drone.path.nodes:
+        if drone.is_finished or not getattr(drone, 'path_nodes', None):
             return
 
-        if drone.path.nodes[0].name == drone.current_location:
-            drone.path.nodes.pop(0)
+        # Pop the current location if we are standing on it
+        if drone.path_nodes and drone.path_nodes[0].name == drone.current_location:
+            drone.path_nodes.pop(0)
 
-        if drone.path.nodes:
-            if drone.path.nodes[0].metadata.cost > 1:
-                drone.path.nodes[0].metadata.cost -= 1
-                return
-            next_zone = drone.path.nodes.pop(0)
-
+        # Move to the next location in the list
+        if drone.path_nodes:
+            next_zone = drone.path_nodes.pop(0)
             drone.current_location = next_zone.name
+
+            # Determine the wait timer penalty based on zone type
+            zone_type = next_zone.metadata.zone.lower()
+            if zone_type == "restricted":
+                drone.cost = 2
+            else:
+                drone.cost = 1
 
             if drone.current_location == "goal":
                 drone.is_finished = True
 
     def run(self):
         finished_drones = set()
-        self.assign_cost_to_drone()
+        self.assign_path_to_drone()
         step = 0
 
+        # Run until all drones hit the goal
         while len(finished_drones) < len(self.drones):
             step += 1
-            print(step)
+            print(f"--- Step {step} ---")
+            
             for drone in self.drones:
                 if not drone.is_finished:
                     src_location = drone.current_location
-                    if drone.cost > 1:
+                    
+                    # If the drone has a wait penalty, count it down and wait
+                    if getattr(drone, 'cost', 0) > 1:
                         drone.cost -= 1
                         continue
+                        
+                    # Otherwise, move the drone
                     self.move_drone(drone)
+                    
                     if src_location != drone.current_location:
                         print(f"D{drone.id}-{src_location} D{drone.id}-{drone.current_location}")
 
                     if drone.is_finished:
                         finished_drones.add(drone)
-
-    # def move_drone(self, drone):
-    #     for zone in drone.path.nodes:
-    #         if zone.name == drone.current_location:
-    #             p = drone.path.nodes.pop(0)
-    #             continue
-    #         else:
-    #             # if zone.metadata.zone == "blocked":
-    #             #     print("i cant bro")
-    #             #     sys.exit()
-    #             # if zone.metadata.zone == "priority":
-    #             #     print("hadchi zinn")
-    #             # elif zone.metadata.zone == "restricted":
-    #             #     print("woooooooooow")
-    #             # elif zone.metadata.zone == "normal":
-    #             #     print("lo")
-    #             drone.current_location = zone.name
-    #             if drone.current_location == "goal":
-    #                 drone.is_finished = True
-    #                 break
 
 
 if __name__ == "__main__":
@@ -186,8 +192,9 @@ if __name__ == "__main__":
     algo = Dijkstra_MP()
     paths_data = algo.dijkstra(g.graph, start_hub_name, end_hub_name, k=4)
 
-    d = Drones()
-    d.create_drones(nb_drones, start_hub_name)
+    # d = Drones()
+    # d.create_drones(nb_drones, start_hub_name)
+    # (Handled inside __init__ in your specific setup)
 
     sim = Simulation(parser, g, paths_data)
     sim.get_min_cost()

@@ -7,8 +7,10 @@ class Drone:
         self.id: int = drone_id
         self.current_location: str = start_hub
         self.cost: int = 0
+        self.obj_path = []
         self.path = []
         self.is_finished: bool = False
+        self.turn: int = 0
 
 
 class Drones:
