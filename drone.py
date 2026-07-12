@@ -1,23 +1,25 @@
-from parsing import Parser
+from enum import Enum
 from typing import List, Any
 
+class ZoneType(Enum):
+    NORMAL = "normal"
+    PRIORITY = "priority"
+    RESTRICTED = "restricted"
 
 class Drone:
-    def __init__(self, drone_id: int, start_hub: str):
-        self.id: int = drone_id
-        self.current_location: str = start_hub
-        self.cost: int = 0
-        self.obj_path = []
-        self.path = []
-        self.is_finished: bool = False
-        self.turn: int = 0
+    """Refactored to match what Simulation.setup_drones() expects."""
+    _id_counter = 1
 
+    def __init__(self, path: List[Any], start_zone: Any, end_zone: Any):
+        self.id = Drone._id_counter
+        Drone._id_counter += 1
+        self.path = path
+        self.start_zone = start_zone
+        self.end_zone = end_zone
+        self.current_zone = start_zone
+        self.pos = 0
+        self.in_transit = False
 
-class Drones:
-    def __init__(self):
-        self.drones: List[Drone] = []
-
-    def create_drones(self, nb_drones, start):
-        for i in range(nb_drones):
-            d = Drone(i + 1, start)
-            self.drones.append(d)
+    @property
+    def delivered(self) -> bool:
+        return self.current_zone == self.end_zone

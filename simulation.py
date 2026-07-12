@@ -1,201 +1,157 @@
-from parsing import Parser
-from drone import Drones
+from typing import Dict, List, Optional, Union
+
+from algo import Pathfinder
+from drone import Drone, ZoneType
 from graph import Graph
-from algo import Dijkstra_MP # Keeping your import as provided
-from typing import List, Any, Union, Dict, Tuple
-from collections import Counter
-import sys
-import copy
+from parsing import Parser, Connection, Hub as Zone
 
-
-class Path:
-    def __init__(
-        self,
-        path_id: int,
-        nodes: List[Any],
-        cost: Union[float, int],
-        zones: List[Any],
-        min_cost: Union[float, int],
-        current_traffic: int,
-    ):
-        self.id = path_id
-        self.nodes = nodes
-        self.cost = cost
-        self.zones = zones
-        self.min_cost = min_cost
-        self.current_traffic = current_traffic
-
+try:
+    from colors import colorize, zone_color
+except ImportError:
+    def colorize(text, color): return text
+    def zone_color(zone): return ""
 
 class Simulation:
-    def __init__(self, parser: Parser, graph: Graph, path_data):
-        self.parser = parser
+    """simulates drones moving turn by turn from a graph's start to end."""
+
+    def __init__(self, graph: Graph) -> None:
         self.graph = graph
-        self.zones = graph.all_hubs
+        self.paths = Pathfinder(graph)
+        self.used_conn: Dict[str, int] = {}
+        self.pathss: List[List[Zone]] = []
+        self.drones: List[Drone] = []
+        self.u_conn: Dict[str, int] = {}
 
-        self.connection_dict = {}
-        for conn in parser.connection:
-            self.connection_dict[(conn.src, conn.dst)] = conn
-            self.connection_dict[(conn.dst, conn.src)] = conn
+    def _init_conn(self) -> None:
+        """reset the per-connection usage counters to zero."""
+        for conn in self.graph.connections:
+            self.u_conn[conn.name] = 0
 
-        self.paths: List[List[str]] = path_data
-        self.bottleneck_capacity: List[Union[float, int]] = []
-        d = Drones()
-        d.create_drones(4, "start")
-        
-        # Safely extract Drone objects if they are wrapped in dictionaries
-        self.drones = []
-        for drone_item in d.drones:
-            if isinstance(drone_item, dict):
-                self.drones.append(list(drone_item.values())[0])
-            else:
-                self.drones.append(drone_item)
-                
-        self.path_objs: List[Path] = []
-        self.history: List[Dict[int, str]] = []
+    def setup_drones(self) -> None:
+        assert self.graph.start is not None and self.graph.end is not None
+        paths_by_cost = self.paths.pathfinding()
+        self.pathss = [p for ps in paths_by_cost.values() for p in ps]
 
-    def get_min_cost(self):
-        for path in self.paths:
-            min_cost = float("inf")
-            previous_zone = path[0]
-            for zone in path[1:]:
-                min_cost = min(
-                    self.zones[zone].metadata.max_drones,
-                    self.connection_dict[
-                        (previous_zone, zone)
-                    ].max_link_capacity,
-                    min_cost,
-                )
-                previous_zone = zone
-            self.bottleneck_capacity.append(min_cost)
+        for i in range(self.graph.nb_drones):
+            path = self.pathss[i % len(self.pathss)]
+            start_zone = self.graph.start
+            end_zone = self.graph.end
+            d = Drone(path, start_zone, end_zone)
+            self.drones.append(d)
+            start_zone.drones.append(d)
 
-    def assign_cost_to_path(self, path):
-        cost = 0
-        for zone in path[1:]:
-            if self.zones[zone].metadata.zone.lower() == "normal":
-                cost += 1
-            elif self.zones[zone].metadata.zone.lower() == "priority":
-                cost += 0.9
-            elif self.zones[zone].metadata.zone.lower() == "restricted":
-                cost += 2
-            else:
-                cost += sys.maxsize
-        return cost
+    def play_turn(self) -> None:
+        """ running the turn on all drones"""
+        all_turns: List[str] = []
+        n_p = [ZoneType.NORMAL, ZoneType.PRIORITY]
 
-    def assign_path_to_drone(self):
-        for i in range(len(self.paths)):
-            paths = []
-            for zone in self.paths[i]:
-                if zone in self.zones:
-                    paths.append(self.zones[zone])
-            obj = Path(
-                i,
-                paths,
-                self.assign_cost_to_path(self.paths[i]),
-                self.paths[i],
-                self.bottleneck_capacity[i],
-                0,
-            )
-            self.path_objs.append(obj)
+        while not self.all_delivered():
+            turn_moves: List[str] = []
+            for c in self.graph.connections:
+                self.u_conn[c.name] = len(c.drones)
 
-        for d in self.drones:
-            best_cost = float("inf")
-            best_path = None
-            for path in self.path_objs:
-                bottleneck_capacity = self.bottleneck_capacity[path.id]
-                if bottleneck_capacity <= 0:
+            for d in self.drones:
+                if d.delivered:
                     continue
-                score = (
-                    path.cost + path.current_traffic
-                ) / bottleneck_capacity
-                if score <= best_cost:
-                    best_cost = score
-                    best_path = path
-                    
-            if best_path:
-                best_path.current_traffic += 1
-                d.obj_path = best_path
-                # Give each drone its own copy of the nodes so .pop(0) is safe
-                d.path_nodes = list(best_path.nodes)
-                d.cost = 0  # Initialize drone wait timer
-            else:
-                print(
-                    f"Warning: Could not assign a valid path to drone {d.id}"
-                )
 
-    def move_drone(self, drone):
-        if drone.is_finished or not getattr(drone, 'path_nodes', None):
-            return
+                curr = d.path[d.pos]
+                nxt = d.path[d.pos + 1]
+                conn = self.linked_connection(curr.name, nxt.name)
+                assert conn is not None
 
-        # Pop the current location if we are standing on it
-        if drone.path_nodes and drone.path_nodes[0].name == drone.current_location:
-            drone.path_nodes.pop(0)
-
-        # Move to the next location in the list
-        if drone.path_nodes:
-            next_zone = drone.path_nodes.pop(0)
-            drone.current_location = next_zone.name
-
-            # Determine the wait timer penalty based on zone type
-            zone_type = next_zone.metadata.zone.lower()
-            if zone_type == "restricted":
-                drone.cost = 2
-            else:
-                drone.cost = 1
-
-            if drone.current_location == "goal":
-                drone.is_finished = True
-
-    def run(self):
-        finished_drones = set()
-        self.assign_path_to_drone()
-        step = 0
-
-        # Run until all drones hit the goal
-        while len(finished_drones) < len(self.drones):
-            step += 1
-            print(f"--- Step {step} ---")
-            
-            for drone in self.drones:
-                if not drone.is_finished:
-                    src_location = drone.current_location
-                    
-                    # If the drone has a wait penalty, count it down and wait
-                    if getattr(drone, 'cost', 0) > 1:
-                        drone.cost -= 1
+                if nxt.zone_type in n_p:
+                    if len(nxt.drones) == nxt.max_drones:
                         continue
-                        
-                    # Otherwise, move the drone
-                    self.move_drone(drone)
-                    
-                    if src_location != drone.current_location:
-                        print(f"D{drone.id}-{src_location} D{drone.id}-{drone.current_location}")
 
-                    if drone.is_finished:
-                        finished_drones.add(drone)
+                    if self.u_conn[conn.name] == conn.max_link_capacity:
+                        continue
+
+                    self.u_conn[conn.name] += 1
+                    self._move_drone(d, curr, nxt)
+                    label = colorize(nxt.name, zone_color(nxt))
+                    turn_moves.append(f"D{d.id}-{label}")
+
+                elif nxt.zone_type == ZoneType.RESTRICTED:
+                    if d.in_transit:
+                        if len(nxt.drones) >= nxt.max_drones:
+                            continue
+                        self._move_drone(d, conn, nxt)
+                        d.in_transit = False
+                        self.u_conn[conn.name] -= 1
+                        label = colorize(nxt.name, zone_color(nxt))
+                        turn_moves.append(f"D{d.id}-{label}")
+
+                    else:
+                        reserved = len(nxt.drones) + len(conn.drones)
+                        if reserved >= nxt.max_drones:
+                            continue
+
+                        if len(conn.drones) >= conn.max_link_capacity:
+                            continue
+
+                        self.u_conn[conn.name] += 1
+                        self._move_drone(d, curr, conn, True)
+                        d.in_transit = True
+                        label = colorize(conn.name, zone_color(nxt))
+                        turn_moves.append(f"D{d.id}-{label}")
+
+            if turn_moves:
+                all_turns.append(" ".join(turn_moves))
+            else:
+                break
+
+        for turn_num, turn in enumerate(all_turns, start=1):
+            print(f"Turn {turn_num}: {turn}")
+
+        print("Total Turns", len(all_turns))
+
+    def all_delivered(self) -> bool:
+        """Whether every drone has reached the graph's end zone."""
+        assert self.graph.end is not None
+        return len(self.graph.end.drones) == self.graph.nb_drones
+
+    def linked_connection(self, curr: str, nxt: str) -> Optional[Connection]:
+        """Find the connection between two zone names, in either direction."""
+        for conn in self.graph.connections:
+            if (conn.zone1.name == curr and conn.zone2.name == nxt) or (
+                    conn.zone1.name == nxt and conn.zone2.name == curr):
+                return conn
+        return None
+
+    def _move_drone(
+            self,
+            d: Drone,
+            froom: Union[Zone, Connection],
+            to: Union[Zone, Connection],
+            to_conn: bool = False) -> None:
+        """Move a drone from one zone/connection to another."""
+        if not to_conn:
+            d.pos += 1
+
+        d.current_zone = to
+        if d in froom.drones:
+            froom.drones.remove(d)
+        to.drones.append(d)
+
+    def run(self) -> None:
+        """Set up drones and run the simulation to completion."""
+        self.setup_drones()
+        self.play_turn()
 
 
 if __name__ == "__main__":
+    # 1. Parse the text data
     parser = Parser()
-    parser.read_from_file("01_linear_path.txt")
-    parser.check_requirement()
-
-    g = Graph()
-    g.structured_data()
-
-    start_hub_name = (
-        list(parser.start_hub.keys())[0] if parser.start_hub else "start"
-    )
-    end_hub_name = list(parser.end_hub.keys())[0] if parser.end_hub else "goal"
-
-    nb_drones = parser.nb_drones if parser.nb_drones > 0 else 4
-
-    algo = Dijkstra_MP()
-    paths_data = algo.dijkstra(g.graph, start_hub_name, end_hub_name, k=4)
-
-    # d = Drones()
-    # d.create_drones(nb_drones, start_hub_name)
-    # (Handled inside __init__ in your specific setup)
-
-    sim = Simulation(parser, g, paths_data)
-    sim.get_min_cost()
+    parser.main() 
+    
+    # 2. Adapt the graph
+    sim_graph = Graph(parser)
+    
+    # 3. Inject it into the simulation
+    sim = Simulation(sim_graph)
+    
+    # Overwrite the default pathfinder with our adapted one
+    sim.paths = Pathfinder(sim_graph) 
+    
+    # 4. Run to completion
     sim.run()
