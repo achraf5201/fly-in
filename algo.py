@@ -7,6 +7,29 @@ class Dijkstra_MP:
     """Finds up to k distinct simple paths from start to end by running
     Dijkstra once, then re-running it with each used path's edges removed
     one at a time, so drones aren't stuck funneling through one route."""
+    def __init__(self):
+        self.path_with_bottleneck_capacity = []
+        self.moyene_drone = []
+
+    def assign_path_capacity(self, dist, path):
+        d = {}
+        for p in path:
+            d[p] = dist[p]
+        self.path_with_bottleneck_capacity.append(d)
+
+    def sort_paths_and_get_4paths(self):
+        self.path_with_bottleneck_capacity = sorted(self.path_with_bottleneck_capacity, key=lambda d: sum(d.values()), reverse=True)
+
+    def get_moyene_drone(self, start):
+        print(self.path_with_bottleneck_capacity)
+        for path in self.path_with_bottleneck_capacity:
+            v = float("inf")
+            for p in path:
+                if p != start:
+                    if v > path[p]:
+                        v = path[p]
+            self.moyene_drone.append(v)
+
 
     def _shortest_path(self, adj_graph, start, end, blocked_edges):
         dist = {start: 0}
@@ -15,19 +38,20 @@ class Dijkstra_MP:
         seen = set()
 
         while heap:
-            d, node = heapq.heappop(heap)
+            capacity, node = heapq.heappop(heap)
             if node in seen:
                 continue
             seen.add(node)
             if node == end:
                 break
 
-            for neighbor, weight in adj_graph.get(node, []):
+            for neighbor, next_capacity in adj_graph.get(node, []):
                 if (node, neighbor) in blocked_edges:
                     continue
-                nd = d + weight
-                if neighbor not in dist or nd < dist[neighbor]:
-                    dist[neighbor] = nd
+
+                nd = capacity + next_capacity
+                if neighbor not in dist:
+                    dist[neighbor] = next_capacity
                     prev[neighbor] = node
                     heapq.heappush(heap, (nd, neighbor))
 
@@ -38,6 +62,7 @@ class Dijkstra_MP:
         while path[-1] != start:
             path.append(prev[path[-1]])
         path.reverse()
+        self.assign_path_capacity(dist, path)
         return path
 
     def dijkstra(self, adj_graph: Dict[str, List[Tuple[str, float]]], start: str, end: str, k: int = 1) -> List[List[str]]:
@@ -53,7 +78,6 @@ class Dijkstra_MP:
                 blocked_edges.add((u, v))
                 blocked_edges.add((v, u))
 
-        return paths
 
 
 class Pathfinder:
@@ -64,14 +88,15 @@ class Pathfinder:
     def pathfinding(self) -> Dict[int, List[List[Any]]]:
         adj_graph: Dict[str, List[Tuple[str, float]]] = defaultdict(list)
         for c in self.graph.connections:
-            adj_graph[c.zone1.name].append((c.zone2.name, 1))
-            adj_graph[c.zone2.name].append((c.zone1.name, 1))
-
-        raw_paths = self.dijkstra_mp.dijkstra(adj_graph, self.graph.start.name, self.graph.end.name, k=5)
-
+            adj_graph[c.zone1.name].append((c.zone2.name, c.bottleneck_capacity))
+            adj_graph[c.zone2.name].append((c.zone1.name, c.bottleneck_capacity))
+        self.dijkstra_mp.dijkstra(adj_graph, self.graph.start.name, self.graph.end.name, k=10)
+        self.dijkstra_mp.sort_paths_and_get_4paths()
+        self.dijkstra_mp.get_moyene_drone(self.graph.start.name)
+        print(self.dijkstra_mp.moyene_drone)
         object_paths = [
             [self.graph.all_zones[name] for name in path_names]
-            for path_names in raw_paths
+            for path_names in self.dijkstra_mp.path_with_bottleneck_capacity
         ]
 
-        return {0: object_paths}
+        return object_paths

@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Union, Any
 
 from algo import Pathfinder
 from drone import Drone, ZoneType
@@ -10,6 +10,7 @@ try:
 except ImportError:
     def colorize(text, color): return text
     def zone_color(zone): return ""
+
 
 class Simulation:
     """simulates drones moving turn by turn from a graph's start to end."""
@@ -27,10 +28,28 @@ class Simulation:
         for conn in self.graph.connections:
             self.u_conn[conn.name] = 0
 
+    # def assign_path_to_drone(self) -> None:
+    #     """Assign each drone to the most suitable available path."""
+
+    #     for d in self.drones:
+    #         best_cost = float("inf")
+    #         best_path: Any = None
+    #         for path in path_obj:
+    #             m_cost_path = self.min_path_cost[path.id]
+    #             if (
+    #                 (path.cost + path.exist_drones) / m_cost_path <= best_cost
+    #                     ):
+    #                 best_cost = (path.cost + path.exist_drones) / m_cost_path
+    #                 best_path = path
+    #         best_path.exist_drones += 1
+    #         d.path = best_path
+
     def setup_drones(self) -> None:
         assert self.graph.start is not None and self.graph.end is not None
-        paths_by_cost = self.paths.pathfinding()
-        self.pathss = [p for ps in paths_by_cost.values() for p in ps]
+        self.pathss = self.paths.pathfinding()
+        # for p in self.pathss:
+        #     for node in p:
+        #         print(node.name)
 
         for i in range(self.graph.nb_drones):
             path = self.pathss[i % len(self.pathss)]
