@@ -22,12 +22,10 @@ class Graph:
                 self.nx_graph.add_node(
                     c.src,
                     pos=(src_obj.x, src_obj.y),
-                    color=src_obj.metadata.color,
                 )
                 self.nx_graph.add_node(
                     c.dst,
                     pos=(dst_obj.x, dst_obj.y),
-                    color=dst_obj.metadata.color,
                 )
                 self.nx_graph.add_edge(
                     c.src, c.dst, capacity=c.max_link_capacity, weight=cost
@@ -49,20 +47,15 @@ class Graph:
         pos = nx.get_node_attributes(self.nx_graph, "pos")
         if not pos:
             pos = nx.spring_layout(self.nx_graph)
-        node_colors = [
-            data.get("color", "lightblue")
-            for node, data in self.nx_graph.nodes(data=True)
-        ]
+
 
         nx.draw(
             self.nx_graph,
             pos,
             with_labels=True,
-            node_color=node_colors,
             node_size=2000,
             font_size=10,
             font_weight="bold",
-            edge_color="gray",
             arrows=True,
         )
 

@@ -1,13 +1,16 @@
 from enum import Enum
 from typing import List, Any
 
+
 class ZoneType(Enum):
     NORMAL = "normal"
     PRIORITY = "priority"
     RESTRICTED = "restricted"
 
+
 class Drone:
     """Refactored to match what Simulation.setup_drones() expects."""
+
     _id_counter = 1
 
     def __init__(self, path: List[Any], start_zone: Any, end_zone: Any):

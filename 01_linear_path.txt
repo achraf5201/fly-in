@@ -1,16 +1,20 @@
-# Easy Level 1: Simple linear path
+# Medium Level 3: Priority zones create optimal path challenges
 nb_drones: 4
 
-start_hub: start 0 0 [color=green]
-hub: waypoint1 -1 -1 [color=blue, max_drones=10 zone=restricted]
-hub: waypoint2 1 1 [color=blue]
-hub: waypoint3 -1 1 [color=blue]
-hub: waypoint4 1 -1 [color=blue]
-end_hub: goal 2 0 [color=red] [max_drones=10]
+start_hub: start 0 0 [color=green max_drones=4]
+hub: slow_path1 1 -1 [zone=restricted color=red]
+hub: slow_path2 2 -1 [zone=restricted color=red]
+hub: slow_path3 3 -1 [zone=restricted color=red]
+hub: fast_junction 1 0 [zone=priority color=blue max_drones=2]
+hub: fast_path 2 0 [zone=priority color=blue]
+hub: merge_point 3 0 [color=yellow max_drones=3]
+end_hub: goal 4 0 [color=green max_drones=4]
 
-connection: start-waypoint1 [max_link_capacity=10]
-connection: start-waypoint2
-connection: waypoint1-goal [max_link_capacity=10]
-connection: waypoint2-waypoint3
-connection: waypoint3-waypoint4
-connection: waypoint4-goal
+connection: start-slow_path1
+connection: start-fast_junction
+connection: slow_path1-slow_path2
+connection: slow_path2-slow_path3
+connection: slow_path3-merge_point
+connection: fast_junction-fast_path
+connection: fast_path-merge_point
+connection: merge_point-goal

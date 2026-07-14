@@ -12,6 +12,7 @@ except ImportError:
     def zone_color(zone): return ""
 
 
+
 class Simulation:
     """simulates drones moving turn by turn from a graph's start to end."""
 
@@ -28,36 +29,40 @@ class Simulation:
         for conn in self.graph.connections:
             self.u_conn[conn.name] = 0
 
-    # def assign_path_to_drone(self) -> None:
-    #     """Assign each drone to the most suitable available path."""
+    # def setup_drones(self) -> None:
+    #     assert self.graph.start is not None and self.graph.end is not None
+    #     # paths_by_cost = self.paths.pathfinding()
+    #     self.pathss = self.paths.pathfinding()
 
-    #     for d in self.drones:
-    #         best_cost = float("inf")
-    #         best_path: Any = None
-    #         for path in path_obj:
-    #             m_cost_path = self.min_path_cost[path.id]
-    #             if (
-    #                 (path.cost + path.exist_drones) / m_cost_path <= best_cost
-    #                     ):
-    #                 best_cost = (path.cost + path.exist_drones) / m_cost_path
-    #                 best_path = path
-    #         best_path.exist_drones += 1
-    #         d.path = best_path
+    #     for i in range(self.graph.nb_drones):
+    #         path = self.pathss[i % len(self.pathss)]
+    #         start_zone = self.graph.start
+    #         end_zone = self.graph.end
+    #         d = Drone(path, start_zone, end_zone)
+    #         self.drones.append(d)
+    #         start_zone.drones.append(d)
 
     def setup_drones(self) -> None:
         assert self.graph.start is not None and self.graph.end is not None
         self.pathss = self.paths.pathfinding()
-        # for p in self.pathss:
-        #     for node in p:
-        #         print(node.name)
 
         for i in range(self.graph.nb_drones):
-            path = self.pathss[i % len(self.pathss)]
+            m_cost_path = self.paths.dijkstra_mp.moyene_drone
+            max_index = m_cost_path.index(max(m_cost_path))
+            self.paths.dijkstra_mp.moyene_drone[max_index] -= 1
+            path = self.pathss[max_index]
             start_zone = self.graph.start
             end_zone = self.graph.end
             d = Drone(path, start_zone, end_zone)
             self.drones.append(d)
             start_zone.drones.append(d)
+
+    # def _play_turn(self):
+    #     while not self.all_delivered():
+    #         for d in self.drones:
+
+
+
 
     def play_turn(self) -> None:
         """ running the turn on all drones"""
