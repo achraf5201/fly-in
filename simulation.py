@@ -47,9 +47,9 @@ class Simulation:
         self.pathss = self.paths.pathfinding()
 
         for i in range(self.graph.nb_drones):
-            m_cost_path = self.paths.dijkstra_mp.moyene_drone
+            m_cost_path = self.paths.path_finder.path_bottlenecks
             max_index = m_cost_path.index(max(m_cost_path))
-            self.paths.dijkstra_mp.moyene_drone[max_index] -= 1
+            self.paths.path_finder.path_bottlenecks[max_index] -= 1
             path = self.pathss[max_index]
             start_zone = self.graph.start
             end_zone = self.graph.end
