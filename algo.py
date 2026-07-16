@@ -19,26 +19,29 @@ class YensKShortestPaths:
 
     def __init__(self):
         self.paths: List[List[str]] = []
-        # One dict per found path: {node_name: cumulative_dist_from_start}
         self.path_node_distances: List[Dict[str, float]] = []
-        # One value per found path: the smallest cumulative distance among
-        # its non-start nodes (see `compute_path_bottlenecks`).
         self.path_bottlenecks: List[float] = []
+        self.cost_path = []
 
     def _record_path(self, dist: Dict[str, float], path: List[str]) -> None:
+        print("==", path)
         self.path_node_distances.append({node: dist[node] for node in path})
+        print(self.path_node_distances)
 
-    def sort_paths_by_total_distance(self) -> None:
-        """Sort recorded paths by the sum of their node distances, largest first."""
-        self.path_node_distances.sort(key=lambda d: sum(d.values()), reverse=True)
-
-    def compute_path_bottlenecks(self, start: str) -> None:
+    def compute_path_bottlenecks(self, graph):
         """For each recorded path, store the smallest cumulative distance
         among its non-start nodes."""
-        for path in self.path_node_distances:
-            self.path_bottlenecks.append(
-                min((dist for node, dist in path.items() if node != start), default=float("inf"))
-            )
+        arr = []
+        for path in self.paths:
+            for node in path:
+                for connection in graph.connections:
+                    if connection.zone2.name == node:
+                        arr.append(min(graph.all_zones[node].metadata.max_drones, connection.max_link_capacity))
+            self.path_bottlenecks.append(min(arr))
+    
+    def get_cost_path(self, graph) -> None:
+        for dist in self.path_node_distances:
+            self.cost_path.append(dist[graph.end.name])
 
     def _dijkstra(
         self,
@@ -171,21 +174,22 @@ class Pathfinder:
         self.path_finder.find_k_shortest_paths(
             adj_graph, self.graph.start.name, self.graph.end.name, k=k
         )
-        self.path_finder.sort_paths_by_total_distance()
-        self.path_finder.compute_path_bottlenecks(self.graph.start.name)
+        self.path_finder.compute_path_bottlenecks(self.graph)
 
         object_paths = [
             [self.graph.all_zones[name] for name in path_names]
             for path_names in self.path_finder.path_node_distances
         ]
         self._compute_path_costs()
+        self.path_finder.get_cost_path(self.graph)
+        print(self.path_finder.path_node_distances)
         return object_paths
 
     def _build_adjacency(self) -> Dict[str, List[Tuple[str, float]]]:
         adj_graph: Dict[str, List[Tuple[str, float]]] = defaultdict(list)
         for c in self.graph.connections:
-            adj_graph[c.zone1.name].append((c.zone2.name, c.bottleneck_capacity))
-            adj_graph[c.zone2.name].append((c.zone1.name, c.bottleneck_capacity))
+            adj_graph[c.zone1.name].append((c.zone2.name, self.graph.all_zones[c.zone2.name].metadata.cost))
+            adj_graph[c.zone2.name].append((c.zone1.name, self.graph.all_zones[c.zone1.name].metadata.cost))
         return adj_graph
 
     def _compute_path_costs(self) -> None:

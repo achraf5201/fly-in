@@ -19,12 +19,12 @@ class Graph:
     def __init__(self, parser: Parser):
         self.nb_drones = parser.nb_drones
         self.connections = []
+        self.all_zones = {}
 
         self.start = (
             list(parser.start_hub.values())[0] if parser.start_hub else None
         )
         self.end = list(parser.end_hub.values())[0] if parser.end_hub else None
-        self.all_zones = {}
         all_parsed_hubs = (
             list(parser.start_hub.values())
             + list(parser.end_hub.values())

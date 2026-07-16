@@ -164,18 +164,13 @@ class Simulation:
 
 
 if __name__ == "__main__":
-    # 1. Parse the text data
     parser = Parser()
     parser.main() 
     
-    # 2. Adapt the graph
     sim_graph = Graph(parser)
     
-    # 3. Inject it into the simulation
     sim = Simulation(sim_graph)
     
-    # Overwrite the default pathfinder with our adapted one
     sim.paths = Pathfinder(sim_graph) 
     
-    # 4. Run to completion
     sim.run()
