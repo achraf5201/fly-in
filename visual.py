@@ -1,4 +1,5 @@
 import networkx as nx
+import sys
 import matplotlib.pyplot as plt
 from parsing import Parser
 
@@ -33,7 +34,8 @@ class Graph:
 
     def structured_data(self):
         p = Parser()
-        p.main()
+        filename = sys.argv[1]
+        p.main(filename)
 
         all_hubs = {}
         all_hubs.update(p.start_hub)

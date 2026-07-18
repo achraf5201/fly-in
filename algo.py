@@ -20,30 +20,16 @@ class YensKShortestPaths:
     def __init__(self):
         self.paths: List[List[str]] = []
         self.path_node_distances: List[Dict[str, float]] = []
-        self.path_bottlenecks: List[float] = []
         self.cost_path = []
 
-    def _record_path(self, dist: Dict[str, float], path: List[str]) -> None:
-        print("==", path)
+    def record_path(self, dist: Dict[str, float], path: List[str]) -> None:
         self.path_node_distances.append({node: dist[node] for node in path})
-        print(self.path_node_distances)
-
-    def compute_path_bottlenecks(self, graph):
-        """For each recorded path, store the smallest cumulative distance
-        among its non-start nodes."""
-        arr = []
-        for path in self.paths:
-            for node in path:
-                for connection in graph.connections:
-                    if connection.zone2.name == node:
-                        arr.append(min(graph.all_zones[node].metadata.max_drones, connection.max_link_capacity))
-            self.path_bottlenecks.append(min(arr))
     
     def get_cost_path(self, graph) -> None:
         for dist in self.path_node_distances:
             self.cost_path.append(dist[graph.end.name])
 
-    def _dijkstra(
+    def dijkstra(
         self,
         adj_graph: Dict[str, List[Tuple[str, float]]],
         start: str,
@@ -55,8 +41,8 @@ class YensKShortestPaths:
         called many times per Yen's-algorithm iteration (most of which get
         thrown away). Accepts blocked_nodes/blocked_edges to keep candidate
         paths loopless and distinct from previously found ones."""
-        if start in blocked_nodes or end in blocked_nodes:
-            return None, None
+        # if start in blocked_nodes or end in blocked_nodes:
+        #     return None, None
 
         dist = {start: 0}
         prev = {}
@@ -84,14 +70,13 @@ class YensKShortestPaths:
 
         if end != start and end not in prev:
             return None, None
-
         path = [end]
         while path[-1] != start:
             path.append(prev[path[-1]])
         path.reverse()
         return path, dist
 
-    def _blocked_edges_for_root(
+    def blocked_edges_for_root(
         self, found: List[Tuple[List[str], Dict[str, float]]], root_path: List[str], i: int
     ) -> Set[Tuple[str, str]]:
         """Edges already used to leave `root_path` by any path found so far,
@@ -115,7 +100,7 @@ class YensKShortestPaths:
         candidates: List[Tuple[float, int, List[str], Dict[str, float]]] = []
         counter = 0
 
-        first_path, first_dist = self._dijkstra(adj_graph, start, end, set(), set())
+        first_path, first_dist = self.dijkstra(adj_graph, start, end, set(), set())
         if first_path is None:
             return []
         found.append((first_path, first_dist))
@@ -126,10 +111,10 @@ class YensKShortestPaths:
             for i in range(len(prev_path) - 1):
                 spur_node = prev_path[i]
                 root_path = prev_path[: i + 1]
-                blocked_edges = self._blocked_edges_for_root(found, root_path, i)
+                blocked_edges = self.blocked_edges_for_root(found, root_path, i)
                 blocked_nodes = set(root_path[:-1])
 
-                spur_path, spur_dist = self._dijkstra(
+                spur_path, spur_dist = self.dijkstra(
                     adj_graph, spur_node, end, blocked_edges, blocked_nodes
                 )
                 if spur_path is None:
@@ -157,7 +142,7 @@ class YensKShortestPaths:
 
         for path, dist in found:
             self.paths.append(path)
-            self._record_path(dist, path)
+            self.record_path(dist, path)
 
         return [path for path, _ in found]
 
@@ -174,7 +159,6 @@ class Pathfinder:
         self.path_finder.find_k_shortest_paths(
             adj_graph, self.graph.start.name, self.graph.end.name, k=k
         )
-        self.path_finder.compute_path_bottlenecks(self.graph)
 
         object_paths = [
             [self.graph.all_zones[name] for name in path_names]
@@ -182,7 +166,6 @@ class Pathfinder:
         ]
         self._compute_path_costs()
         self.path_finder.get_cost_path(self.graph)
-        print(self.path_finder.path_node_distances)
         return object_paths
 
     def _build_adjacency(self) -> Dict[str, List[Tuple[str, float]]]:

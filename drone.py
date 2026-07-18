@@ -24,5 +24,5 @@ class Drone:
         self.in_transit = False
 
     @property
-    def delivered(self) -> bool:
+    def finished(self) -> bool:
         return self.current_zone == self.end_zone

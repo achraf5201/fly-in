@@ -207,17 +207,6 @@ class Parser:
         array = self.zone_data()
 
         for i in range(len(array)):
-            try:
-                x, y = array[i][1]
-
-                # if x < 0 or y < 0:
-                #     raise ValueError(
-                #         "zone must have a valid integer coordinates."
-                #     )
-            except ValueError as e:
-                print(e)
-                sys.exit()
-
             for k in range(i + 1, len(array)):
                 try:
                     for j in range(2):
@@ -249,11 +238,8 @@ class Parser:
             print(e)
             sys.exit()
 
-    
-        
-
-    def main(self):
-        self.read_from_file("01_linear_path.txt")
+    def main(self, filename):
+        self.read_from_file(filename)
         self.check_requirement()
         self.connection_data()
         self.zone_data()
@@ -261,6 +247,8 @@ class Parser:
 
 
 if __name__ == "__main__":
+    filename = sys.argv[1]
+    print(filename)
     parser = Parser()
-    parser.main()
+    parser.main(filename)
     print(parser.hub)
