@@ -1,21 +1,11 @@
 from typing import Dict, List, Optional, Union
 import sys
 
-from algo import Pathfinder
+from pathfinder_test import Pathfinder
+from color import Colors
 from drone import Drone
 from graph import Graph
 from parsing import Parser, Connection, Hub as Zone
-
-try:
-    from colors import colorize, zone_color
-except ImportError:
-
-    def colorize(text, color):
-        return text
-
-    def zone_color(zone):
-        return ""
-
 
 class Simulation:
     """simulates drones moving turn by turn from a graph's start to end."""
@@ -92,6 +82,11 @@ class Simulation:
                 break
             all_turns.append(" ".join(moves_in_turn))
         for turn_num, turn in enumerate(all_turns, start=1):
+            DEFAULT_COLOR = (255, 255, 255)
+            print("===",  Colors.getter())
+            r, g, b = Colors.getter.get(self.graph.all_zones[next_zone]m.etadata.color.lower(), DEFAULT_COLOR)
+            if not d.in_transit:
+                print(f"\033[38;2;{r};{g};{b}mD{id}-{next_zone}\033[0m", end=' ')
             print(f"Turn {turn_num}: {turn}")
 
         print("Total Turns", len(all_turns))
