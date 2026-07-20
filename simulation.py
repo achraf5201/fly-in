@@ -1,17 +1,19 @@
 from typing import Dict, List, Optional, Union
 import sys
 
-from pathfinder_test import Pathfinder
+from pathfinder import Pathfinder
 from color import Colors
 from drone import Drone
 from graph import Graph
 from parsing import Parser, Connection, Hub as Zone
+
 
 class Simulation:
     """simulates drones moving turn by turn from a graph's start to end."""
 
     def __init__(self, graph: Graph) -> None:
         self.graph = graph
+        self.colors_obj = Colors()
         self.paths = Pathfinder(graph)
         self.drones: List[Drone] = []
 
@@ -50,14 +52,21 @@ class Simulation:
                 next_zone = d.path[d.pos + 1]
                 conn = None
                 for connections in self.graph.connections:
-                    if connections.name == f"{current_zone.name}-{next_zone.name}" or connections.name == f"{next_zone.name}-{current_zone.name}":
+                    if (
+                        connections.name
+                        == f"{current_zone.name}-{next_zone.name}"
+                        or connections.name
+                        == f"{next_zone.name}-{current_zone.name}"
+                    ):
                         conn = connections
                 if conn is None:
                     print("ERORR")
                     sys.exit()
 
                 if next_zone.metadata.zone != "restricted":
-                    if (len(next_zone.drones) >= next_zone.metadata.max_drones) or (traffic[conn.name] >= conn.max_link_capacity):
+                    if (
+                        len(next_zone.drones) >= next_zone.metadata.max_drones
+                    ) or (traffic[conn.name] >= conn.max_link_capacity):
                         continue
                     traffic[conn.name] += 1
                     self.move_drone(d, current_zone, next_zone)
@@ -70,24 +79,39 @@ class Simulation:
                     traffic[conn.name] -= 1
                     target = next_zone.name
                 else:
-                    if (len(next_zone.drones) + traffic[conn.name] >= next_zone.metadata.max_drones) or (traffic[conn.name] >= conn.max_link_capacity):
+                    if (
+                        len(next_zone.drones) + traffic[conn.name]
+                        >= next_zone.metadata.max_drones
+                    ) or (traffic[conn.name] >= conn.max_link_capacity):
                         continue
                     traffic[conn.name] += 1
                     self.move_drone(d, current_zone, conn, True)
                     target = conn.name
                     d.in_transit = True
+                if d.in_transit:
+                    moves_in_turn.append(
+                        f"D{d.id} {self.colors_obj._color_text(target, '')}"
+                    )
+                    continue
+                moves_in_turn.append(
+                    f"D{d.id} {self.colors_obj._color_text(target, self.graph.all_zones[target].metadata.color)}"
+                )
+            # for zone in self.graph.all_zones.values():
+            #     print(
+            #         f"Zone {zone.name}: {len(zone.drones)}/{zone.max_drones}"
+            #     )
+            # print()
+            # for connection in self.graph.connections:
+            #     print(
+            #         f"connection {connection.name}: {len(connection.drones)}/{connection.max_link_capacity}"
+            #     )
 
-                moves_in_turn.append(f"D{d.id} {target}")
+            # print("--------------------------------------")
             if not moves_in_turn:
                 break
             all_turns.append(" ".join(moves_in_turn))
-        for turn_num, turn in enumerate(all_turns, start=1):
-            DEFAULT_COLOR = (255, 255, 255)
-            print("===",  Colors.getter())
-            r, g, b = Colors.getter.get(self.graph.all_zones[next_zone]m.etadata.color.lower(), DEFAULT_COLOR)
-            if not d.in_transit:
-                print(f"\033[38;2;{r};{g};{b}mD{id}-{next_zone}\033[0m", end=' ')
-            print(f"Turn {turn_num}: {turn}")
+        for turn_num, turn in enumerate(all_turns):
+            print(f"Turn {turn_num + 1}: {turn}")
 
         print("Total Turns", len(all_turns))
 

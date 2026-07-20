@@ -27,8 +27,8 @@ class Graph:
         self.end = list(parser.end_hub.values())[0] if parser.end_hub else None
         all_parsed_hubs = (
             list(parser.start_hub.values())
-            + list(parser.end_hub.values())
             + list(parser.hub.values())
+            + list(parser.end_hub.values())
         )
         for hub in all_parsed_hubs:
             hub.drones = []

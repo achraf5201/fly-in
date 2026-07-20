@@ -34,6 +34,10 @@ class Connection:
 
 
 class Parser:
+    def print_and_exit(self, e):
+        print(e)
+        sys.exit()
+
     def __init__(self) -> None:
         self.nb_drones: int = 0
         self.start_hub: Dict[str, Start_hub] = {}
@@ -51,8 +55,7 @@ class Parser:
             d.y = float(data[2]) if "." in data[2] else int(data[2])
 
         except Exception:
-            print("hub: <name> <x> <y> [metadata]")
-            sys.exit()
+            self.print_and_exit("hub: <name> <x> <y> [metadata]")
 
         for c in data[3:]:
             if "=" in c:
@@ -152,14 +155,19 @@ class Parser:
                 self.connection.append(d)
 
     def read_from_file(self, filename: str):
-        with open(filename, "r") as f:
-            for line in f:
-                clean_line = line.strip()
+        try:
+            with open(filename, "r") as f:
+                for line in f:
+                    clean_line = line.strip()
 
-                if clean_line.startswith("#") or clean_line == "":
-                    continue
+                    if clean_line.startswith("#") or clean_line == "":
+                        continue
 
-                self.read_line(clean_line)
+                    self.read_line(clean_line)
+        except FileNotFoundError as e:
+            self.print_and_exit(e)
+        except PermissionError as e:
+            self.print_and_exit(e)
 
     def check_requirement(self):
         try:

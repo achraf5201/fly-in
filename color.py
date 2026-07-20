@@ -63,5 +63,6 @@ class Colors:
             "lightgray": (211, 211, 211),
         }
 
-    def getter(self):
-        return self.colors
+    def _color_text(self, text: str, color: str) -> str:
+        r, g, b = self.colors.get(color.lower(), (255, 255, 255))
+        return f"\033[38;2;{r};{g};{b}m{text}\033[0m"
