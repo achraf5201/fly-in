@@ -1,5 +1,6 @@
 from typing import List, Dict, Any
 import sys
+import re
 
 
 class Metadata:
@@ -34,90 +35,114 @@ class Connection:
 
 
 class Parser:
-    def print_and_exit(self, e):
-        print(e)
+    def print_and_exit(self, e, index_line=""):
+        if index_line != "":
+            print(f"{e}, line", index_line)
+        else:
+            print(e)
         sys.exit()
 
     def __init__(self) -> None:
-        self.nb_drones: int = 0
+        self.nb_drones: int = -1
         self.start_hub: Dict[str, Start_hub] = {}
         self.end_hub: Dict[str, End_hub] = {}
         self.hub: Dict[str, Hub] = {}
         self.connection: List[Connection] = []
+        self.flag = -1
 
-    def read_hubs_data(self, data_str: str):
-        data = data_str.replace("[", "").replace("]", "").split()
+    def read_hubs_data(self, data_str: str, index_line):
+        pattern = (
+            r"^(\S+)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)(?:\s+\[(.*)\])?$"
+        )
 
-        try:
-            d = Hub()
-            d.name = data[0]
-            d.x = float(data[1]) if "." in data[1] else int(data[1])
-            d.y = float(data[2]) if "." in data[2] else int(data[2])
+        m = re.match(pattern, data_str)
 
-        except Exception:
+        if not m:
             self.print_and_exit("hub: <name> <x> <y> [metadata]")
 
-        for c in data[3:]:
-            if "=" in c:
-                key, value = c.split("=", 1)
-                key_lower = key.lower()
+        d = Hub()
+        d.name = m.group(1)
+        d.x = float(m.group(2)) if "." in m.group(2) else int(m.group(2))
+        d.y = float(m.group(3)) if "." in m.group(3) else int(m.group(3))
+
+        metadata = m.group(4)
+
+        if metadata:
+            pairs = re.findall(
+                r"([^\s=]+)\s*=\s*(.*?)(?=\s+[^\s=]+\s*=|$)", metadata
+            )
+
+            for key, value in pairs:
+                key = key.lower()
+                value = value.strip()
 
                 try:
-                    if key_lower in ["color", "zone", "max_drones"]:
+                    if key == "color":
+                        d.metadata.color = value or None
 
-                        if "color" in key_lower and value != "":
-                            d.metadata.color = value
-                        elif "color" in key_lower and value == "":
-                            d.metadata.color = None
+                    elif key == "zone":
+                        d.metadata.zone = value or "normal"
+####################   max drone f start w l end 
+                    elif key == "max_drones":
+                        d.metadata.max_drones = int(value)
+                        if d.metadata.max_drones < 0:
+                            raise ValueError("negative max_drones")
 
-                        if "zone" in key_lower and value != "":
-                            d.metadata.zone = value
-                        elif "zone" in key_lower and value == "":
-                            d.metadata.zone = "normal"
-
-                        if "max_drones" in key_lower and value != "":
-                            d.metadata.max_drones = int(value)
-                        elif "max_drones" in key_lower and value == "":
-                            d.metadata.max_drones = 1
                     else:
-                        raise ValueError("error in metadata")
+                        raise ValueError(f"Unknown metadata: {key}")
 
                 except ValueError as e:
-                    print(e)
-                    sys.exit()
+                    self.print_and_exit(e, index_line)
 
         return d
 
-    def read_line(self, line: str):
+    def read_line(self, line: str, index_line):
         if ":" not in line:
             return
 
         arr = line.split(":", 1)
         key = arr[0].strip()
         value = arr[1].strip()
-
         if key == "nb_drones":
             try:
+                if self.flag == -1:
+                    self.flag = 1
+                elif self.flag == 0:
+                    raise ValueError("nb_drones must be the first key")
                 self.nb_drones = int(value)
+                if self.nb_drones < 0:
+                    raise ValueError("negative nb_drones")
             except ValueError as e:
-                print(e)
-                sys.exit()
+                self.print_and_exit(e, index_line)
 
         elif key == "start_hub":
-            d = self.read_hubs_data(value)
+            if self.flag == -1:
+                self.flag = 0
+            d = self.read_hubs_data(value, index_line)
             self.start_hub[d.name] = d
             self.start_hub[d.name].metadata.max_drones = self.nb_drones
 
         elif key == "end_hub":
-            d = self.read_hubs_data(value)
+            if self.flag == -1:
+                self.flag = 0
+            d = self.read_hubs_data(value, index_line)
             self.end_hub[d.name] = d
             self.end_hub[d.name].metadata.max_drones = self.nb_drones
 
         elif key == "hub":
-            d = self.read_hubs_data(value)
+            if self.flag == -1:
+                self.flag = 0
+            d = self.read_hubs_data(value, index_line)
+            try:
+                if d.name in self.hub:
+                    raise ValueError("zone must have a unique name")
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
             self.hub[d.name] = d
 
         elif key == "connection":
+            if self.flag == -1:
+                self.flag = 0
             d = Connection()
             data = value.split()
 
@@ -130,25 +155,23 @@ class Parser:
                             "Connections must link only previously defined zones"
                         )
                 except ValueError as e:
-                    print(e)
-                    sys.exit()
+                    self.print_and_exit(e, index_line)
 
                 d.src = conct[0]
                 d.dst = conct[1]
-
                 if len(data) > 1:
-                    capacity_str = "".join(
-                        [char for char in data[1] if char.isdigit()]
-                    )
-
+                    capacity_str = int(data[1].split("=")[1].rstrip("]"))
+                    print(capacity_str)
                     try:
                         if capacity_str:
                             d.max_link_capacity = int(capacity_str)
+                            if d.max_link_capacity < 0:
+                                raise ValueError("negative max_link_capacity")
                         else:
                             raise ValueError("error in metadata")
                     except ValueError as e:
-                        print(e)
-                        sys.exit()
+                        self.print_and_exit(e, index_line)
+
                 else:
                     d.max_link_capacity = 1
 
@@ -157,17 +180,18 @@ class Parser:
     def read_from_file(self, filename: str):
         try:
             with open(filename, "r") as f:
-                for line in f:
+                for index_line, line in enumerate(f, start=1):
                     clean_line = line.strip()
 
                     if clean_line.startswith("#") or clean_line == "":
                         continue
 
-                    self.read_line(clean_line)
+                    self.read_line(clean_line, index_line)
         except FileNotFoundError as e:
-            self.print_and_exit(e)
+            self.print_and_exit(e, index_line)
+
         except PermissionError as e:
-            self.print_and_exit(e)
+            self.print_and_exit(e, index_line)
 
     def check_requirement(self):
         try:
@@ -175,9 +199,10 @@ class Parser:
                 raise ValueError(
                     "There must be exactly one start_hub zone and one end_hub"
                 )
+            if self.nb_drones < 0:
+                raise ValueError("nb_drones not existe")
         except ValueError as e:
-            print(e)
-            sys.exit()
+            self.print_and_exit(e)
 
     def zone_data(self):
         array: List[List[Any]] = []
@@ -213,26 +238,30 @@ class Parser:
 
     def check_duplicate_zone(self):
         array = self.zone_data()
-
         for i in range(len(array)):
             for k in range(i + 1, len(array)):
                 try:
                     for j in range(2):
                         if array[i][j] == array[k][j]:
                             raise ValueError(
-                                "zone must have a unique name and have a unique coordinates"
+                                "zone must have a unique coordinates"
                             )
                 except ValueError as e:
-                    print(e)
-                    sys.exit()
+                    self.print_and_exit(e)
 
     def connection_data(self):
+        all_hubs = self.start_hub | self.hub | self.end_hub
         array = []
         checker_list = []
 
         for c in self.connection:
-            arr = sorted([c.src, c.dst])
-            array.append(arr)
+            try:
+                if c.src not in all_hubs or c.dst not in all_hubs:
+                    raise ValueError("connection zone invalid")
+                arr = sorted([c.src, c.dst])
+                array.append(arr)
+            except ValueError as e:
+                self.print_and_exit(e)
 
         try:
             for element in array:
@@ -243,8 +272,7 @@ class Parser:
                         "The same connection must not appear more than once"
                     )
         except ValueError as e:
-            print(e)
-            sys.exit()
+            self.print_and_exit(e)
 
     def main(self, filename):
         self.read_from_file(filename)
@@ -256,7 +284,6 @@ class Parser:
 
 if __name__ == "__main__":
     filename = sys.argv[1]
-    print(filename)
     parser = Parser()
     parser.main(filename)
-    print(parser.hub)
+    print(parser.all_hubs)

@@ -6,8 +6,12 @@ import sys
 
 
 if __name__ == "__main__":
-    filaname = sys.argv[1]
 
+    try:
+        filaname = sys.argv[1]
+    except Exception as e:
+        print(e)
+        sys.exit()
     parser = Parser()
     parser.main(filaname)
 

@@ -153,7 +153,11 @@ class Simulation:
 
 if __name__ == "__main__":
     parser = Parser()
-    filaname = sys.argv[1]
+    try:
+        filaname = sys.argv[1]
+    except IndexError as e:
+        print(e)
+        sys.exit()
     parser.main(filaname)
 
     sim_graph = Graph(parser)

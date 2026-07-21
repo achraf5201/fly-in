@@ -41,5 +41,4 @@ class Graph:
             c.drones = []
             c.zone1 = self.all_zones.get(c.src)
             c.zone2 = self.all_zones.get(c.dst)
-            c.bottleneck_capacity = min(c.zone2.max_drones, c.max_link_capacity) // self.all_zones[c.zone2.name].metadata.cost
             self.connections.append(c)
