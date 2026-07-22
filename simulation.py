@@ -96,17 +96,6 @@ class Simulation:
                 moves_in_turn.append(
                     f"D{d.id} {self.colors_obj._color_text(target, self.graph.all_zones[target].metadata.color)}"
                 )
-            # for zone in self.graph.all_zones.values():
-            #     print(
-            #         f"Zone {zone.name}: {len(zone.drones)}/{zone.max_drones}"
-            #     )
-            # print()
-            # for connection in self.graph.connections:
-            #     print(
-            #         f"connection {connection.name}: {len(connection.drones)}/{connection.max_link_capacity}"
-            #     )
-
-            # print("--------------------------------------")
             if not moves_in_turn:
                 break
             all_turns.append(" ".join(moves_in_turn))

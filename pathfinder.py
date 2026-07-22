@@ -124,7 +124,7 @@ class YensKShortestPaths:
                 total_path = root_path[:-1] + spur_path
                 if any(total_path == p for p, _ in found):
                     continue
-                if any(total_path == p for _, _, p, _ in candidates):
+                if any(total_path == p for _, p, _ in candidates):
                     continue
 
                 dist_map = {node: prev_dist[node] for node in root_path}
@@ -132,13 +132,12 @@ class YensKShortestPaths:
                 for node in spur_path[1:]:
                     dist_map[node] = base_dist + spur_dist[node]
 
-                counter += 1
-                heapq.heappush(candidates, (dist_map[end], counter, total_path, dist_map))
+                heapq.heappush(candidates, (dist_map[end], total_path, dist_map))
 
             if not candidates:
                 break
 
-            _, _, best_path, best_dist = heapq.heappop(candidates)
+            _, best_path, best_dist = heapq.heappop(candidates)
             found.append((best_path, best_dist))
 
         for path, dist in found:

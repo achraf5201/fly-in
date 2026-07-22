@@ -82,7 +82,6 @@ class Parser:
 
                     elif key == "zone":
                         d.metadata.zone = value or "normal"
-####################   max drone f start w l end 
                     elif key == "max_drones":
                         d.metadata.max_drones = int(value)
                         if d.metadata.max_drones < 0:
@@ -161,7 +160,6 @@ class Parser:
                 d.dst = conct[1]
                 if len(data) > 1:
                     capacity_str = int(data[1].split("=")[1].rstrip("]"))
-                    print(capacity_str)
                     try:
                         if capacity_str:
                             d.max_link_capacity = int(capacity_str)
