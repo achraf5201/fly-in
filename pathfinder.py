@@ -114,7 +114,6 @@ class YensKShortestPaths:
                 root_path = prev_path[: i + 1]
                 blocked_edges = self.blocked_edges_for_root(found, root_path, i)
                 blocked_nodes = set(root_path[:-1])
-                # print(blocked_nodes, blocked_edges)
 
                 spur_path, spur_dist = self.dijkstra(
                     adj_graph, spur_node, end, blocked_edges, blocked_nodes
