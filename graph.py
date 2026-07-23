@@ -32,7 +32,6 @@ class Graph:
         )
         for hub in all_parsed_hubs:
             hub.drones = []
-            hub.zone_type = ZoneType(hub.metadata.zone.lower())
             hub.max_drones = hub.metadata.max_drones
             self.all_zones[hub.name] = hub
         self.get_cost(self.all_zones)

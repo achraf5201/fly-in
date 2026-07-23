@@ -6,6 +6,7 @@ class ZoneType(Enum):
     NORMAL = "normal"
     PRIORITY = "priority"
     RESTRICTED = "restricted"
+    BLOCKED = "blocked"
 
 
 class Drone:

@@ -182,6 +182,8 @@ class Pathfinder:
         try:
             if not self.is_disconnected(adj_graph, self.graph.start.name):
                 raise ValueError("Error: disconnected graph")
+            if len(object_paths) < 1:
+                raise ValueError("no path in this graph")
         except ValueError as e:
             print(e)
             sys.exit()

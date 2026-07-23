@@ -68,12 +68,22 @@ class Parser:
         metadata = m.group(4)
 
         if metadata:
+            try:
+                if "=" not in metadata:
+                    raise ValueError("key=value error")
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
             element_arr = re.split(r"[= ]", metadata)
+            try:
+                if len(element_arr) % 2 != 0:
+                    raise ValueError("error in metadata")
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
             checker_list = []
             try:
                 for e in element_arr:
                     if e in checker_list:
-                        raise ValueError(f"duplicat {e}")
+                        raise ValueError("error in metadata")
                     checker_list.append(e)
             except ValueError as e:
                 self.print_and_exit(e, index_line)
@@ -81,6 +91,7 @@ class Parser:
             pairs = re.findall(
                 r"([^\s=]+)\s*=\s*(.*?)(?=\s+[^\s=]+\s*=|$)", metadata
             )
+            arr_zones = ["normal", "restricted", "blocked", "priority"]
             for key, value in pairs:
                 key = key.lower()
                 value = value.strip()
@@ -90,11 +101,12 @@ class Parser:
                         d.metadata.color = value or None
 
                     elif key == "zone":
+                        if value.lower() not in arr_zones:
+                            raise ValueError("zone error")
                         d.metadata.zone = value or "normal"
+
                     elif key == "max_drones":
                         d.metadata.max_drones = int(value)
-                        # if d.metadata.max_drones < 0:
-                        #     raise ValueError("negative max_drones")
 
                     else:
                         raise ValueError(f"Unknown metadata: {key}")
@@ -105,7 +117,8 @@ class Parser:
 
     def read_line(self, line: str, index_line):
         if ":" not in line:
-            return
+            print(f"error line {index_line}")
+            sys.exit()
 
         arr = line.split(":", 1)
         key = arr[0].strip()
@@ -122,8 +135,8 @@ class Parser:
                     self.print_and_exit(
                         f"Expected positive number got '{value}'", index_line
                     )
-                if self.nb_drones < 0:
-                    raise ValueError("negative nb_drones")
+                if self.nb_drones <= 0:
+                    raise ValueError("nb_drones must be positive <= 1")
             except ValueError as e:
                 self.print_and_exit(e, index_line)
 
@@ -148,8 +161,8 @@ class Parser:
             try:
                 if d.name in self.hub:
                     raise ValueError("zone must have a unique name")
-                if d.metadata.max_drones < 0:
-                    raise ValueError("negative nb_drones")
+                if d.metadata.max_drones <= 0:
+                    raise ValueError("max_drones must be positive <= 1")
             except ValueError as e:
                 self.print_and_exit(e, index_line)
             self.hub[d.name] = d
@@ -175,11 +188,20 @@ class Parser:
                 d.src = conct[0]
                 d.dst = conct[1]
                 if len(data) > 1:
-                    print(data)
-                    capacity_str = int(
-                        data[1].split("=")[1].rstrip("]")
-                    )# start_hub: st-art 0 0 [color=]
-
+                    try:
+                        if len(data) > 2:
+                            raise ValueError("error in metadata")
+                    except ValueError as e:
+                        self.print_and_exit(e, index_line)
+                    
+                    element = data[1].replace("[", "").replace("]", "")
+                    try:
+                        max_link, num = element.split("=")
+                        if max_link != "max_link_capacity":
+                            raise ValueError("error in metadata")
+                        capacity_str = int(num)
+                    except ValueError:
+                        self.print_and_exit("error in metadata", index_line)
                     try:
                         if capacity_str:
                             d.max_link_capacity = int(capacity_str)
