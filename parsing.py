@@ -98,6 +98,8 @@ class Parser:
 
                 try:
                     if key == "color":
+                        if value.isalpha():
+                            raise ValueError("color error")
                         d.metadata.color = value or None
 
                     elif key == "zone":

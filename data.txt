@@ -2,8 +2,7 @@
 nb_drones: 4
 
 start_hub: start 0 0
-# Handle vallid single-word of color
-hub: waypoint1 2 0 [color=blue max_drones=1]
+hub: waypoint1 2 0 [color=15 max_drones=1]
 hub: waypoint2 1 0 [color=red]
 hub: waypoint4 1 1 [color=blue]
 hub: waypoint3 5 0
@@ -13,5 +12,5 @@ end_hub: goal 3 0 [color=red]
 connection: start-waypoint1
 connection: waypoint1-waypoint2 [max_link_capacity=1]
 connection: waypoint1-waypoint4 [max_link_capacity=1]
-connetion: waypoint2-goal
+connection: waypoint2-goal
 connection: waypoint4-goal
