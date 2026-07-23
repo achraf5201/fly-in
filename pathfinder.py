@@ -1,5 +1,6 @@
 import heapq
-from collections import defaultdict
+import sys
+from collections import defaultdict, deque
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 
@@ -154,6 +155,19 @@ class Pathfinder:
         self.path_finder = YensKShortestPaths()
         self.path_with_cost: Dict[str, Any] = {}
 
+    def is_disconnected(self, adj_graph, start):
+        visited = set()
+        q = deque([start])
+        while q:
+            node = q.popleft()
+            if node in visited:
+                continue
+            visited.add(node)
+
+            for neighbor, _ in adj_graph.get(node, []):
+                q.append(neighbor)
+        return len(visited) == len(adj_graph)
+
     def pathfinding(self, k: int = 4) -> Dict[int, List[List[Any]]]:
         adj_graph = self._build_adjacency()
 
@@ -165,6 +179,12 @@ class Pathfinder:
             [self.graph.all_zones[name] for name in path_names]
             for path_names in self.path_finder.path_node_distances
         ]
+        try:
+            if not self.is_disconnected(adj_graph, self.graph.start.name):
+                raise ValueError("Error: disconnected graph")
+        except ValueError as e:
+            print(e)
+            sys.exit()
         self._compute_path_costs()
         self.path_finder.get_cost_path(self.graph)
         return object_paths

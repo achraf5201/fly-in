@@ -161,6 +161,10 @@ if __name__ == "__main__":
     parser.main(filaname)
 
     sim_graph = Graph(parser)
+    is_disconnected = sim_graph.disconnected_graph()
+    if is_disconnected:
+        print("disconnected graph")
+        sys.exit
 
     sim = Simulation(sim_graph)
 

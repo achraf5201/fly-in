@@ -68,10 +68,19 @@ class Parser:
         metadata = m.group(4)
 
         if metadata:
+            element_arr = re.split(r"[= ]", metadata)
+            checker_list = []
+            try:
+                for e in element_arr:
+                    if e in checker_list:
+                        raise ValueError(f"duplicat {e}")
+                    checker_list.append(e)
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
+
             pairs = re.findall(
                 r"([^\s=]+)\s*=\s*(.*?)(?=\s+[^\s=]+\s*=|$)", metadata
             )
-
             for key, value in pairs:
                 key = key.lower()
                 value = value.strip()
@@ -82,18 +91,16 @@ class Parser:
 
                     elif key == "zone":
                         d.metadata.zone = value or "normal"
-####################   max drone f start w l end 
                     elif key == "max_drones":
                         d.metadata.max_drones = int(value)
-                        if d.metadata.max_drones < 0:
-                            raise ValueError("negative max_drones")
+                        # if d.metadata.max_drones < 0:
+                        #     raise ValueError("negative max_drones")
 
                     else:
                         raise ValueError(f"Unknown metadata: {key}")
 
                 except ValueError as e:
                     self.print_and_exit(e, index_line)
-
         return d
 
     def read_line(self, line: str, index_line):
@@ -109,7 +116,12 @@ class Parser:
                     self.flag = 1
                 elif self.flag == 0:
                     raise ValueError("nb_drones must be the first key")
-                self.nb_drones = int(value)
+                try:
+                    self.nb_drones = int(value)
+                except ValueError:
+                    self.print_and_exit(
+                        f"Expected positive number got '{value}'", index_line
+                    )
                 if self.nb_drones < 0:
                     raise ValueError("negative nb_drones")
             except ValueError as e:
@@ -136,6 +148,8 @@ class Parser:
             try:
                 if d.name in self.hub:
                     raise ValueError("zone must have a unique name")
+                if d.metadata.max_drones < 0:
+                    raise ValueError("negative nb_drones")
             except ValueError as e:
                 self.print_and_exit(e, index_line)
             self.hub[d.name] = d
@@ -148,8 +162,9 @@ class Parser:
 
             if data and "-" in data[0]:
                 conct = data[0].split("-")
-
                 try:
+                    if conct[0] == conct[1]:
+                        raise ValueError("cunnection error")
                     if "" in conct:
                         raise ValueError(
                             "Connections must link only previously defined zones"
@@ -160,8 +175,11 @@ class Parser:
                 d.src = conct[0]
                 d.dst = conct[1]
                 if len(data) > 1:
-                    capacity_str = int(data[1].split("=")[1].rstrip("]"))
-                    print(capacity_str)
+                    print(data)
+                    capacity_str = int(
+                        data[1].split("=")[1].rstrip("]")
+                    )# start_hub: st-art 0 0 [color=]
+
                     try:
                         if capacity_str:
                             d.max_link_capacity = int(capacity_str)
@@ -176,6 +194,9 @@ class Parser:
                     d.max_link_capacity = 1
 
                 self.connection.append(d)
+        else:
+            print(f"error line {index_line}")
+            sys.exit()
 
     def read_from_file(self, filename: str):
         try:
@@ -236,20 +257,36 @@ class Parser:
 
         return array
 
-    def check_duplicate_zone(self):
-        array = self.zone_data()
-        for i in range(len(array)):
-            for k in range(i + 1, len(array)):
-                try:
-                    for j in range(2):
-                        if array[i][j] == array[k][j]:
-                            raise ValueError(
-                                "zone must have a unique coordinates"
-                            )
-                except ValueError as e:
-                    self.print_and_exit(e)
+    # def check_duplicate_zone(self):
+    #     array = self.zone_data()
+    #     print(array)
+    #     for i in range(len(array)):
+    #         for k in range(i + 1, len(array)):
+    #             try:
+    #                 for j in range(2):
+    #                     if array[i][j] == array[k][j]:
+    #                         raise ValueError(
+    #                             "zone must have a unique coordinates"
+    #                         )
+    #             except ValueError as e:
+    #                 self.print_and_exit(e)
 
-    def connection_data(self):
+    def check_duplicate_zone(self):
+        zone_names = set()
+        coordinates = set()
+        data = self.zone_data()
+        try:
+            for zone, cor in data:
+                if zone in zone_names:
+                    raise ValueError("duplicate zone name")
+                if cor in coordinates:
+                    raise ValueError("zone must have a unique coordinates")
+                zone_names.add(zone)
+                coordinates.add(cor)
+        except ValueError as e:
+            self.print_and_exit(e)
+
+    def connection_data(self):  ######
         all_hubs = self.start_hub | self.hub | self.end_hub
         array = []
         checker_list = []

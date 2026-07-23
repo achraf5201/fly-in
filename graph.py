@@ -42,3 +42,4 @@ class Graph:
             c.zone1 = self.all_zones.get(c.src)
             c.zone2 = self.all_zones.get(c.dst)
             self.connections.append(c)
+
