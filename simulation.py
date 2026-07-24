@@ -23,7 +23,6 @@ class Simulation:
             self.u_conn[conn.name] = 0
 
     def setup_drones(self) -> None:
-        assert self.graph.start is not None and self.graph.end is not None
         pathss = self.paths.pathfinding()
 
         for i in range(self.graph.nb_drones):
@@ -150,22 +149,3 @@ class Simulation:
         self.setup_drones()
         self.play_turn()
 
-
-if __name__ == "__main__":
-    parser = Parser()
-    try:
-        filaname = sys.argv[1]
-    except IndexError as e:
-        print(e)
-        sys.exit()
-    parser.main(filaname)
-
-    sim_graph = Graph(parser)
-    is_disconnected = sim_graph.disconnected_graph()
-    if is_disconnected:
-        print("disconnected graph")
-        sys.exit
-
-    sim = Simulation(sim_graph)
-
-    sim.run()

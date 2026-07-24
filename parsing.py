@@ -98,7 +98,7 @@ class Parser:
 
                 try:
                     if key == "color":
-                        if value.isalpha():
+                        if value.isdigit():
                             raise ValueError("color error")
                         d.metadata.color = value or None
 
@@ -232,11 +232,8 @@ class Parser:
                         continue
 
                     self.read_line(clean_line, index_line)
-        except FileNotFoundError as e:
-            self.print_and_exit(e, index_line)
-
-        except PermissionError as e:
-            self.print_and_exit(e, index_line)
+        except Exception as e:
+            self.print_and_exit(e)
 
     def check_requirement(self):
         try:

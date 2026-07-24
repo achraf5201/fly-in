@@ -154,7 +154,7 @@ class Pathfinder:
         self.path_finder = YensKShortestPaths()
         self.path_with_cost: Dict[str, Any] = {}
 
-    def is_disconnected(self, adj_graph, start):
+    def is_disconnected(self, adj_graph, start, all_zones):
         visited = set()
         q = deque([start])
         while q:
@@ -165,7 +165,7 @@ class Pathfinder:
 
             for neighbor, _ in adj_graph.get(node, []):
                 q.append(neighbor)
-        return len(visited) == len(adj_graph)
+        return len(visited) == len(all_zones)
 
     def pathfinding(self, k: int = 4) -> Dict[int, List[List[Any]]]:
         adj_graph = self._build_adjacency()
@@ -179,7 +179,7 @@ class Pathfinder:
             for path_names in self.path_finder.path_node_distances
         ]
         try:
-            if not self.is_disconnected(adj_graph, self.graph.start.name):
+            if not self.is_disconnected(adj_graph, self.graph.start.name, self.graph.all_zones):
                 raise ValueError("Error: disconnected graph")
             if len(object_paths) < 1:
                 raise ValueError("no path in this graph")
