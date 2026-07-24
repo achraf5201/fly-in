@@ -77,7 +77,7 @@ class Simulation:
                     ):
                         conn = connections
                 if conn is None:
-                    print("ERORR")
+                    print("connection error")
                     sys.exit(1)
 
                 target: str
@@ -108,18 +108,19 @@ class Simulation:
                     d.in_transit = True
                 if d.in_transit:
                     moves_in_turn.append(
-                        f"D{d.id} {self.colors_obj._color_text(target, '')}"
+                        f"D{d.id}-{self.colors_obj._color_text(target, '')}"
                     )
                     continue
                 zone_color = self.graph.all_zones[target].metadata.color
                 moves_in_turn.append(
-                    f"D{d.id} {self.colors_obj._color_text(target, zone_color)}"
+                    f"D{d.id}-{
+                        self.colors_obj._color_text(target, zone_color)}"
                 )
             if not moves_in_turn:
                 break
             all_turns.append(" ".join(moves_in_turn))
-        for turn_num, turn in enumerate(all_turns):
-            print(f"Turn {turn_num + 1}: {turn}")
+        for turn in all_turns:
+            print(f"{turn}")
 
         print("Total Turns", len(all_turns))
 
@@ -176,5 +177,9 @@ class Simulation:
 
     def run(self) -> None:
         """Set up drones and run the simulation to completion."""
-        self.setup_drones()
-        self.play_turn()
+        try:
+            self.setup_drones()
+            self.play_turn()
+        except AssertionError as e:
+            print(e)
+            sys.exit()

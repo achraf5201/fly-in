@@ -137,9 +137,8 @@ class Parser:
         )
 
         m = re.match(pattern, data_str)
-
         if not m:
-            self.print_and_exit("hub: <name> <x> <y> [metadata]")
+            self.print_and_exit("hub: <name> <x> <y> [metadata]", index_line)
 
         d = Hub()
         d.name = m.group(1)
@@ -157,14 +156,14 @@ class Parser:
             element_arr = re.split(r"[= ]", metadata)
             try:
                 if len(element_arr) % 2 != 0:
-                    raise ValueError("error in metadata")
+                    raise ValueError("error in metadata [key=value]")
             except ValueError as e:
                 self.print_and_exit(e, index_line)
             checker_list: List[str] = []
             try:
                 for item in element_arr:
                     if item in checker_list:
-                        raise ValueError("error in metadata")
+                        raise ValueError("error in metadata [key=value]")
                     checker_list.append(item)
             except ValueError as e:
                 self.print_and_exit(e, index_line)
@@ -179,8 +178,12 @@ class Parser:
 
                 try:
                     if key == "color":
-                        if value.isdigit():
-                            raise ValueError("color error")
+                        if value == "":
+                            raise ValueError("empty color name")
+                        for c in value:
+                            if c.isdigit():
+                                raise ValueError(
+                                    "color must be valid single-word strings")
                         d.metadata.color = value or None
 
                     elif key == "zone":
@@ -212,6 +215,10 @@ class Parser:
         arr = line.split(":", 1)
         key = arr[0].strip()
         value = arr[1].strip()
+        if "#" in value:
+            idx = value.index("#")
+            value = value[:idx].strip()
+
         if key == "nb_drones":
             try:
                 if self.flag == -1:
@@ -233,6 +240,11 @@ class Parser:
             if self.flag == -1:
                 self.flag = 0
             d = self.read_hubs_data(value, index_line)
+            try:
+                if d.name in self.start_hub:
+                    raise ValueError("start zone must have a unique name")
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
             self.start_hub[d.name] = d
             self.start_hub[d.name].metadata.max_drones = self.nb_drones
 
@@ -240,6 +252,11 @@ class Parser:
             if self.flag == -1:
                 self.flag = 0
             d = self.read_hubs_data(value, index_line)
+            try:
+                if d.name in self.end_hub:
+                    raise ValueError("end zone must have a unique name")
+            except ValueError as e:
+                self.print_and_exit(e, index_line)
             self.end_hub[d.name] = d
             self.end_hub[d.name].metadata.max_drones = self.nb_drones
 
@@ -269,7 +286,8 @@ class Parser:
                         raise ValueError("cunnection error")
                     if "" in conct:
                         raise ValueError(
-                            "Connections must link only previously defined zones"
+                            "Connections must link"
+                            " only previously defined zones"
                         )
                 except ValueError as e:
                     self.print_and_exit(e, index_line)
@@ -279,7 +297,7 @@ class Parser:
                 if len(data) > 1:
                     try:
                         if len(data) > 2:
-                            raise ValueError("error in metadata")
+                            raise ValueError("error in metadata [key=value]")
                     except ValueError as e:
                         self.print_and_exit(e, index_line)
 
@@ -287,17 +305,18 @@ class Parser:
                     try:
                         max_link, num = element.split("=")
                         if max_link != "max_link_capacity":
-                            raise ValueError("error in metadata")
+                            raise ValueError("error in metadata [key=value]")
                         capacity_str = int(num)
                     except ValueError:
-                        self.print_and_exit("error in metadata", index_line)
+                        self.print_and_exit(
+                            "error in metadata [key=value]", index_line)
                     try:
                         if capacity_str:
                             conn.max_link_capacity = int(capacity_str)
                             if conn.max_link_capacity < 0:
                                 raise ValueError("negative max_link_capacity")
                         else:
-                            raise ValueError("error in metadata")
+                            raise ValueError("error in metadata [key=value]")
                     except ValueError as e:
                         self.print_and_exit(e, index_line)
 
@@ -305,6 +324,7 @@ class Parser:
                     conn.max_link_capacity = 1
 
                 self.connection.append(conn)
+
         else:
             print(f"error line {index_line}")
             sys.exit(1)
@@ -377,7 +397,8 @@ class Parser:
 
     def connection_data(self) -> None:
         """Validate that connections reference known hubs and are unique."""
-        all_hubs: Dict[str, Hub] = {**self.start_hub, **self.hub, **self.end_hub}
+        all_hubs: Dict[str, Hub] = {
+            **self.start_hub, **self.hub, **self.end_hub}
         array: List[List[str]] = []
         checker_list: List[List[str]] = []
 

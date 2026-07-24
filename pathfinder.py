@@ -95,15 +95,15 @@ class YensKShortestPaths:
             if node == end:
                 break
 
-            for neighbor, edge_weight in adj_graph.get(node, []):
-                if neighbor in blocked_nodes or (node, neighbor) in blocked_edges:
+            for neig, edge_weight in adj_graph.get(node, []):
+                if neig in blocked_nodes or (node, neig) in blocked_edges:
                     continue
 
                 new_dist = current_dist + edge_weight
-                if new_dist < dist.get(neighbor, float("inf")):
-                    dist[neighbor] = new_dist
-                    prev[neighbor] = node
-                    heapq.heappush(heap, (new_dist, neighbor))
+                if new_dist < dist.get(neig, float("inf")):
+                    dist[neig] = new_dist
+                    prev[neig] = node
+                    heapq.heappush(heap, (new_dist, neig))
 
         if end != start and end not in prev:
             return None, None
@@ -162,9 +162,10 @@ class YensKShortestPaths:
             Empty if ``end`` is unreachable from ``start``.
         """
         found: List[Tuple[List[str], Dict[str, float]]] = []
-        candidates: List[Tuple[float, int, List[str], Dict[str, float]]] = []
+        candidates: List[Tuple[float, List[str], Dict[str, float]]] = []
 
-        first_path, first_dist = self.dijkstra(adj_graph, start, end, set(), set())
+        first_path, first_dist = self.dijkstra(
+            adj_graph, start, end, set(), set())
         if first_path is None or first_dist is None:
             return []
         found.append((first_path, first_dist))
@@ -175,7 +176,8 @@ class YensKShortestPaths:
             for i in range(len(prev_path) - 1):
                 spur_node = prev_path[i]
                 root_path = prev_path[: i + 1]
-                blocked_edges = self.blocked_edges_for_root(found, root_path, i)
+                blocked_edges = self.blocked_edges_for_root(
+                    found, root_path, i)
                 blocked_nodes = set(root_path[:-1])
 
                 spur_path, spur_dist = self.dijkstra(
@@ -226,7 +228,10 @@ class Pathfinder:
         self.path_with_cost: Dict[str, float] = {}
 
     def is_disconnected(
-        self, adj_graph: Dict[str, List[Tuple[str, float]]], start: str, all_zones: Dict[str, Hub]
+        self,
+        adj_graph: Dict[str, List[Tuple[str, float]]],
+        start: str,
+        all_zones: Dict[str, Hub]
     ) -> bool:
         """Check whether every node in ``adj_graph`` is reachable from start.
 
@@ -275,8 +280,10 @@ class Pathfinder:
             [self.graph.all_zones[name] for name in path_names]
             for path_names in self.path_finder.path_node_distances
         ]
+        flag = self.is_disconnected(
+            adj_graph, self.graph.start.name, self.graph.all_zones)
         try:
-            if not self.is_disconnected(adj_graph, self.graph.start.name, self.graph.all_zones):
+            if not flag:
                 raise ValueError("Error: disconnected graph")
             if len(object_paths) < 1:
                 raise ValueError("no path in this graph")

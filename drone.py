@@ -39,8 +39,8 @@ class Drone:
     _id_counter: int = 1
 
     def __init__(
-        self, path: List["Hub"], start_zone: "Hub", end_zone: "Hub"
-    ) -> None:
+            self, path: List["Hub"],
+            start_zone: "Hub", end_zone: "Hub") -> None:
         """Initialize a drone with its route and start/end hubs.
 
         Args:

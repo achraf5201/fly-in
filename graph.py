@@ -74,8 +74,7 @@ class Graph:
             zone2 = self.all_zones.get(c.dst)
             if zone1 is None or zone2 is None:
                 raise ValueError(
-                    f"connection references unknown zone: {c.src}-{c.dst}"
-                )
+                    f"connection references unknown zone: {c.src}-{c.dst}")
             c.zone1 = zone1
             c.zone2 = zone2
             self.connections.append(c)
