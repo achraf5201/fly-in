@@ -80,7 +80,7 @@ class Simulation:
                     print("connection error")
                     sys.exit(1)
 
-                target: str
+                target: str = ""
                 if next_zone.metadata.zone != "restricted":
                     if (
                         len(next_zone.drones) >= next_zone.metadata.max_drones
@@ -106,6 +106,7 @@ class Simulation:
                     self.move_drone(d, current_zone, conn, True)
                     target = conn.name
                     d.in_transit = True
+
                 if d.in_transit:
                     moves_in_turn.append(
                         f"D{d.id}-{self.colors_obj._color_text(target, '')}"
@@ -128,26 +129,6 @@ class Simulation:
         """Whether every drone has reached the graph's end zone."""
         assert self.graph.end is not None, "graph has no end hub"
         return len(self.graph.end.drones) == self.graph.nb_drones
-
-    def is_connection(self, curr: str, nxt: str) -> Optional[Connection]:
-        """Find the connection between two zone names, in either direction.
-
-        Args:
-            curr: Name of one of the two hubs.
-            nxt: Name of the other hub.
-
-        Returns:
-            The matching :class:`~parsing.Connection`, or ``None`` if
-            no connection links the two hubs.
-        """
-        for conn in self.graph.connections:
-            if conn.zone1 is None or conn.zone2 is None:
-                continue
-            if (conn.zone1.name == curr and conn.zone2.name == nxt) or (
-                conn.zone1.name == nxt and conn.zone2.name == curr
-            ):
-                return conn
-        return None
 
     def move_drone(
         self,

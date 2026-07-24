@@ -30,7 +30,7 @@ class YensKShortestPaths:
         self.path_node_distances: List[Dict[str, float]] = []
         self.cost_path: List[float] = []
 
-    def record_path(self, dist: Dict[str, float], path: List[str]) -> None:
+    def path_to_dist(self, dist: Dict[str, float], path: List[str]) -> None:
         """Save the per-node distances along a discovered path.
 
         Args:
@@ -209,7 +209,7 @@ class YensKShortestPaths:
 
         for path, dist in found:
             self.paths.append(path)
-            self.record_path(dist, path)
+            self.path_to_dist(dist, path)
 
         return [path for path, _ in found]
 
