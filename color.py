@@ -1,6 +1,19 @@
+"""ANSI terminal color helpers used to render drone movement output."""
+
+from typing import Dict, Optional, Tuple
+
+
 class Colors:
-    def __init__(self):
-        self.colors = {
+    """Look up table of named colors and helper to colorize text.
+
+    Attributes:
+        colors: Mapping of lowercase color names to their ``(r, g, b)``
+            values.
+    """
+
+    def __init__(self) -> None:
+        """Build the mapping of supported color names to RGB tuples."""
+        self.colors: Dict[str, Tuple[int, int, int]] = {
             "black": (80, 80, 80),
             "white": (255, 255, 255),
             "red": (255, 0, 0),
@@ -63,6 +76,16 @@ class Colors:
             "lightgray": (211, 211, 211),
         }
 
-    def _color_text(self, text: str, color: str) -> str:
-        r, g, b = self.colors.get(color.lower(), (255, 255, 255))
+    def _color_text(self, text: str, color: Optional[str]) -> str:
+        """Wrap ``text`` in ANSI escape codes for the given color.
+
+        Args:
+            text: The text to colorize.
+            color: Name of the color to use (case-insensitive). Falls
+                back to white if ``None``, empty, or not recognized.
+
+        Returns:
+            The text wrapped in ANSI 24-bit color escape codes.
+        """
+        r, g, b = self.colors.get((color or "").lower(), (255, 255, 255))
         return f"\033[38;2;{r};{g};{b}m{text}\033[0m"
