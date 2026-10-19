@@ -1,12 +1,3 @@
-"""Parser for the drone-routing configuration file format.
-
-The configuration file describes the number of drones, exactly one
-start hub, exactly one end hub, any number of intermediate hubs, and
-the connections between them. See :meth:`Parser.read_hubs_data` and
-:meth:`Parser.read_line` for the exact grammar accepted for each kind
-of line.
-"""
-
 from __future__ import annotations
 
 import re
@@ -18,10 +9,7 @@ if TYPE_CHECKING:
 
 
 class Metadata:
-    """Optional attributes that can be attached to a hub."""
-
     def __init__(self) -> None:
-        """Initialize metadata with the documented default values."""
         self.color: Optional[str] = None
         self.zone: str = "normal"
         self.cost: float = 1.0
@@ -29,21 +17,7 @@ class Metadata:
 
 
 class Hub:
-    """A named zone with 2D coordinates, metadata, and live drone state.
-
-    Attributes:
-        name: Unique identifier for the hub.
-        x: X coordinate of the hub.
-        y: Y coordinate of the hub.
-        metadata: Optional attributes parsed from the config file.
-        drones: Drones currently occupying this hub. Populated by the
-            simulation, not the parser.
-        max_drones: Maximum number of drones this hub can hold at
-            once. Populated by the simulation, not the parser.
-    """
-
     def __init__(self) -> None:
-        """Initialize an empty hub with default coordinates and metadata."""
         self.name: str = ""
         self.x: float = 0.0
         self.y: float = 0.0
@@ -53,33 +27,15 @@ class Hub:
 
 
 class Start_hub(Hub):
-    """A hub marked as the drones' starting point."""
+    pass
 
 
 class End_hub(Hub):
-    """A hub marked as the drones' destination."""
+    pass
 
 
 class Connection:
-    """A link between two hubs that drones can travel across.
-
-    Attributes:
-        src: Name of the first hub the connection links.
-        dst: Name of the second hub the connection links.
-        max_link_capacity: Maximum number of drones allowed to use
-            this connection at the same time.
-        name: Display name of the connection. Populated by
-            :class:`graph.Graph`, not the parser.
-        drones: Drones currently in transit on this connection.
-            Populated by the simulation, not the parser.
-        zone1: The hub object corresponding to ``src``. Populated by
-            :class:`graph.Graph`, not the parser.
-        zone2: The hub object corresponding to ``dst``. Populated by
-            :class:`graph.Graph`, not the parser.
-    """
-
     def __init__(self) -> None:
-        """Initialize an empty connection with default capacity."""
         self.src: str = ""
         self.dst: str = ""
         self.max_link_capacity: int = 1
@@ -90,10 +46,7 @@ class Connection:
 
 
 class Parser:
-    """Reads a configuration file into hubs, connections, and settings."""
-
     def __init__(self) -> None:
-        """Initialize an empty parser with no hubs or connections yet."""
         self.nb_drones: int = -1
         self.start_hub: Dict[str, Hub] = {}
         self.end_hub: Dict[str, Hub] = {}
@@ -104,17 +57,6 @@ class Parser:
     def print_and_exit(
         self, e: Union[str, Exception], index_line: Union[str, int] = ""
     ) -> NoReturn:
-        """Print an error message and terminate the program.
-
-        Args:
-            e: The error message or exception to display.
-            index_line: The 1-based line number where the error was
-                found, if any.
-
-        Raises:
-            SystemExit: Always raised to end the program after
-                printing the error.
-        """
         if index_line != "":
             print(f"{e}, line", index_line)
         else:
@@ -122,16 +64,6 @@ class Parser:
         sys.exit(1)
 
     def read_hubs_data(self, data_str: str, index_line: int) -> Hub:
-        """Parse a single ``<name> <x> <y> [metadata]`` hub definition.
-
-        Args:
-            data_str: The text following the ``hub:``/``start_hub:``/
-                ``end_hub:`` key.
-            index_line: The 1-based line number, used in error messages.
-
-        Returns:
-            A populated :class:`Hub` instance.
-        """
         pattern = (
             r"^(\S+)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)(?:\s+\[(.*)\])?$"
         )
@@ -202,12 +134,6 @@ class Parser:
         return d
 
     def read_line(self, line: str, index_line: int) -> None:
-        """Parse and record a single non-empty, non-comment config line.
-
-        Args:
-            line: The stripped line content.
-            index_line: The 1-based line number, used in error messages.
-        """
         if ":" not in line:
             print(f"error line {index_line}")
             sys.exit(1)
@@ -330,14 +256,6 @@ class Parser:
             sys.exit(1)
 
     def read_from_file(self, filename: str) -> None:
-        """Read and parse every line of the configuration file.
-
-        Uses a context manager so the file handle is always closed,
-        even if parsing raises partway through.
-
-        Args:
-            filename: Path to the configuration file to read.
-        """
         try:
             with open(filename, "r", encoding="utf-8") as f:
                 for index_line, line in enumerate(f, start=1):
@@ -367,12 +285,6 @@ class Parser:
             self.print_and_exit(e)
 
     def zone_data(self) -> List[Tuple[str, Tuple[int, int]]]:
-        """Collect ``(name, (x, y))`` pairs for every hub.
-
-        Returns:
-            A list pairing each hub's name with its integer
-            ``(x, y)`` coordinates, used to check for duplicates.
-        """
         array: List[Tuple[str, Tuple[int, int]]] = []
         for hubs in (self.start_hub, self.end_hub, self.hub):
             for name, hub_obj in hubs.items():
@@ -380,7 +292,6 @@ class Parser:
         return array
 
     def check_duplicate_zone(self) -> None:
-        """Validate that every hub has a unique name and coordinates."""
         zone_names: set[str] = set()
         coordinates: set[Tuple[int, int]] = set()
         data = self.zone_data()
@@ -396,7 +307,6 @@ class Parser:
             self.print_and_exit(e)
 
     def connection_data(self) -> None:
-        """Validate that connections reference known hubs and are unique."""
         all_hubs: Dict[str, Hub] = {
             **self.start_hub, **self.hub, **self.end_hub}
         array: List[List[str]] = []
@@ -423,11 +333,6 @@ class Parser:
             self.print_and_exit(e)
 
     def main(self, filename: str) -> None:
-        """Run the full parse-and-validate pipeline on a config file.
-
-        Args:
-            filename: Path to the configuration file to read.
-        """
         self.read_from_file(filename)
         self.check_requirement()
         self.connection_data()

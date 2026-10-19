@@ -14,26 +14,13 @@ from parsing import Hub as Zone
 
 
 class Simulation:
-    """Simulates drones moving turn by turn from a graph's start to end."""
-
     def __init__(self, graph: Graph) -> None:
-        """Initialize the simulation for a fully built graph.
-
-        Args:
-            graph: The graph to route and move drones through.
-        """
         self.graph: Graph = graph
         self.colors_obj: Colors = Colors()
         self.paths: Pathfinder = Pathfinder(graph)
         self.drones: List[Drone] = []
 
     def setup_drones(self) -> None:
-        """Compute routes and create one drone per requested drone slot.
-
-        Each drone is assigned to whichever discovered route currently
-        has the lowest cumulative cost, so drones are spread across
-        the available routes rather than all taking the cheapest one.
-        """
         assert self.graph.start is not None, "graph has no start hub"
         assert self.graph.end is not None, "graph has no end hub"
         start_zone = self.graph.start
@@ -51,10 +38,6 @@ class Simulation:
             start_zone.drones.append(d)
 
     def play_turn(self) -> None:
-        """Advance the simulation turn by turn until every drone arrives.
-
-        Prints each turn's moves as they happen and a final turn count.
-        """
         traffic: Dict[str, int] = {}
         all_turns: List[str] = []
         while not self.all_finished():
@@ -109,13 +92,12 @@ class Simulation:
 
                 if d.in_transit:
                     moves_in_turn.append(
-                        f"D{d.id}-{self.colors_obj._color_text(target, '')}"
+                        f"D{d.id}-{self.colors_obj._color(target, '')}"
                     )
                     continue
                 zone_color = self.graph.all_zones[target].metadata.color
                 moves_in_turn.append(
-                    f"D{d.id}-{
-                        self.colors_obj._color_text(target, zone_color)}"
+                    f"D{d.id}-{self.colors_obj._color(target, zone_color)}"
                 )
             if not moves_in_turn:
                 break
@@ -126,7 +108,6 @@ class Simulation:
         print("Total Turns", len(all_turns))
 
     def all_finished(self) -> bool:
-        """Whether every drone has reached the graph's end zone."""
         assert self.graph.end is not None, "graph has no end hub"
         return len(self.graph.end.drones) == self.graph.nb_drones
 
@@ -137,17 +118,6 @@ class Simulation:
         to: Union[Zone, Connection],
         to_conn: bool = False,
     ) -> None:
-        """Move a drone from one zone/connection to another.
-
-        Args:
-            d: The drone to move.
-            froom: The zone or connection the drone is leaving.
-            to: The zone or connection the drone is entering.
-            to_conn: Whether ``to`` is a connection the drone is
-                entering transit on, rather than a hub. When ``True``
-                the drone's path position is not advanced yet, since
-                it hasn't reached the next hub.
-        """
         if not to_conn:
             d.pos += 1
 
@@ -157,7 +127,6 @@ class Simulation:
         to.drones.append(d)
 
     def run(self) -> None:
-        """Set up drones and run the simulation to completion."""
         try:
             self.setup_drones()
             self.play_turn()

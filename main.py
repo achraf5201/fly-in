@@ -1,5 +1,3 @@
-"""Command-line entry point for the drone routing simulation."""
-
 from __future__ import annotations
 
 import sys
@@ -10,13 +8,6 @@ from simulation import Simulation
 
 
 def main() -> None:
-    """Parse the input file, build the graph, and run the simulation.
-
-    Reads the configuration filename from the command line, parses
-    and validates it, builds the internal graph representation, and
-    runs the drone simulation to completion. Any failure along the
-    way is reported with a short message instead of a traceback.
-    """
     if len(sys.argv) < 2:
         print("Usage: python3 main.py <filename>")
         sys.exit(1)
